@@ -1,0 +1,94 @@
+---
+strategic_market_intelligence:
+  description: 'Conduct deep strategic analysis of {target_market} including: (1)
+    Total Addressable Market (TAM) sizing with 3-year projections (2) Market segmentation
+    and prioritization matrix (3) Competitive landscape mapping with SWOT analysis
+    (4) Market entry barriers and opportunities (5) Key success factors and strategic
+    positioning. Research industry reports, competitor websites, and market trends
+    using advanced web scraping.'
+  expected_output: 'Strategic Market Intelligence Report containing: TAM analysis
+    ($XXM with 3-year growth projections), Market segmentation matrix (3 high-priority
+    segments), Competitive analysis (top 10 players with positioning), Market entry
+    strategy with 4 strategic recommendations, Risk assessment and mitigation strategies,
+    and Strategic roadmap for market penetration.'
+  agent: chief_strategy_officer
+growth_marketing_strategy:
+  description: 'Design comprehensive marketing strategy for {target_market} based
+    on strategic intelligence: (1) Customer acquisition channels with ROI projections
+    (2) Account-based marketing (ABM) strategy (3) Content marketing roadmap (4) Performance
+    marketing campaigns (5) Brand positioning and messaging framework. Analyze competitor
+    marketing strategies and identify whitespace opportunities.'
+  expected_output: 'Growth Marketing Playbook with: Multi-channel acquisition strategy
+    (5 primary channels with projected CAC), ABM campaign framework targeting top
+    50 accounts, Content calendar with 20 high-impact pieces, Performance marketing
+    campaigns with budget allocation, Messaging framework with value propositions,
+    and 90-day marketing launch plan with KPIs.'
+  agent: growth_marketing_director
+  context:
+  - strategic_market_intelligence
+financial_modeling_revenue_optimization:
+  description: 'Build comprehensive financial models for {target_market} opportunity:
+    (1) Revenue projections with multiple scenarios (2) Unit economics and pricing
+    optimization (3) Customer lifetime value (LTV) modeling (4) Market penetration
+    and share calculations (5) Investment requirements and ROI analysis. Create dynamic
+    models that support strategic and marketing decisions.'
+  expected_output: 'Financial Model Package containing: 5-year revenue projections
+    (conservative/base/optimistic scenarios), Unit economics dashboard (LTV, CAC,
+    payback period), Pricing strategy with elasticity analysis, Market share capture
+    model with milestone targets, Investment and resource requirements, and Financial
+    KPIs and monitoring framework.'
+  agent: revenue_analytics_specialist
+  context:
+  - strategic_market_intelligence
+  - growth_marketing_strategy
+advanced_sales_intelligence_execution:
+  description: 'Execute advanced sales operations for {target_market}: (1) Identify
+    and qualify 25 enterprise prospects with complete intelligence (2) Map decision-maker
+    networks and buying processes (3) Analyze buying signals and timing (4) Create
+    personalized outreach sequences with multi-touch campaigns (5) Build sales playbooks
+    with objection handling. Research company structures, recent changes, and growth
+    indicators.'
+  expected_output: 'Sales Operations Package with: Qualified prospect database (25
+    companies with complete profiles), Decision-maker mapping and org charts, Buying
+    signal analysis and timing recommendations, Multi-touch outreach campaigns (50+
+    personalized messages), Sales playbooks with process optimization, and Pipeline
+    management framework with conversion tracking.'
+  agent: vp_of_sales_operations
+  context:
+  - strategic_market_intelligence
+  - growth_marketing_strategy
+  - financial_modeling_revenue_optimization
+technical_solutions_integration_architecture:
+  description: 'Develop technical solutions for {target_market} prospects: (1) Analyze
+    technology stacks and integration capabilities (2) Map automation opportunities
+    and technical requirements (3) Create technical proposals with implementation
+    roadmaps (4) Assess API compatibility and data architecture (5) Design scalable
+    solutions with ROI calculations. Research enterprise software landscape and integration
+    challenges.'
+  expected_output: 'Technical Solutions Package containing: Technology stack analysis
+    for top prospects, Integration capability assessment and compatibility matrix,
+    Automation opportunity mapping with ROI projections, Technical proposals with
+    implementation timelines, API documentation and architecture diagrams, and Solution
+    scalability framework with performance metrics.'
+  agent: technical_solutions_architect
+  context:
+  - strategic_market_intelligence
+  - advanced_sales_intelligence_execution
+operational_excellence_feedback_integration:
+  description: 'Orchestrate and optimize all market penetration activities for {target_market}:
+    (1) Integrate insights from all teams and create unified action plan (2) Implement
+    performance tracking and feedback loops (3) Optimize processes and resource allocation
+    (4) Create continuous improvement framework (5) Monitor KPIs and adjust strategies
+    in real-time. Coordinate cross-functional execution and ensure alignment.'
+  expected_output: 'Operations Excellence Report with: Unified go-to-market execution
+    plan integrating all team insights, Performance dashboard with real-time KPIs
+    and alerts, Process optimization recommendations with efficiency gains, Feedback
+    integration system with continuous improvement cycles, Resource allocation optimization
+    with ROI tracking, and Strategic recommendations for market dominance and scaling.'
+  agent: chief_operating_officer
+  context:
+  - strategic_market_intelligence
+  - growth_marketing_strategy
+  - financial_modeling_revenue_optimization
+  - advanced_sales_intelligence_execution
+  - technical_solutions_integration_architecture
