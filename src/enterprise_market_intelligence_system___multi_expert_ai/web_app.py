@@ -464,7 +464,7 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
         )
 
     async def api_save_openai_key(request: Request) -> JSONResponse:
-        """Optionally save OPENAI_API_KEY into the local gitignored .env file."""
+        """Save OPENAI_API_KEY locally in .env (on serverless, kept client-side per session)."""
         try:
             body = await request.json()
             api_key = str(body.get("api_key") or "").strip()
@@ -474,8 +474,13 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
         if not api_key:
             return JSONResponse({"error": "OpenAI API key cannot be empty."}, status_code=400)
 
+        if serverless:
+            return JSONResponse(
+                {"saved": True, "scope": "browser_session", "openai_configured": True}
+            )
+
         save_env_key(root, "OPENAI_API_KEY", api_key)
-        return JSONResponse({"saved": True, "openai_configured": True})
+        return JSONResponse({"saved": True, "scope": "local_env", "openai_configured": True})
 
     async def api_conversations(request: Request) -> JSONResponse:
         if request.method == "DELETE":

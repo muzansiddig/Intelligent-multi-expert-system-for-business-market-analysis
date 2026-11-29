@@ -603,6 +603,17 @@
         <div class="messages-inner" id="messagesInner" role="log" aria-live="polite"></div>
       </div>
 
+      <!-- Server-only OpenAI key banner (never shown when running locally with Ollama) -->
+      <div id="serverKeyBanner" style="display:none; padding:10px 20px; background:rgba(245,158,11,0.12); border-top:1px solid rgba(245,158,11,0.35);">
+        <div style="max-width:860px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.86rem;">
+          <span id="serverKeyBannerMsg" style="color:#fde68a;">⚡ لتشغيل المستشار على السيرفر، أدخل مفتاح OpenAI API الخاص بك (يُحفظ في جلستك فقط — أو حمّل الكود محلياً للعمل مجاناً عبر Ollama)</span>
+          <div style="display:flex; gap:8px; align-items:center; flex:1; max-width:360px;">
+            <input type="password" id="bannerOpenAiKey" placeholder="sk-..." aria-label="OpenAI API Key" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:7px 10px; direction:ltr; font-size:0.86rem;" />
+            <button class="btn btn-primary btn-sm" type="button" onclick="activateServerOpenAiKey()">تفعيل</button>
+          </div>
+        </div>
+      </div>
+
       <div class="composer-wrap">
         <div class="composer">
           <textarea id="chatInput" rows="2" aria-label="اكتب سؤالك أو فكرة مشروعك" placeholder="اكتب فكرة مشروعك أو سؤالك بلغتك العادية... (مثال: أريد دراسة سوق متجر عطور في السعودية)"></textarea>
@@ -700,7 +711,9 @@
 
   <script>
     const PREFS_KEY = "ai_business_advisor_prefs_v1";
+    const SESSION_OPENAI_KEY = "ai_business_advisor_openai_key_v1";
     let uiLang = "ar";
+    let isServerless = false;
     let tasksMeta = [];
     let ollamaModels = [];
     let openaiModels = ["openai/gpt-4o-mini", "openai/gpt-4o", "openai/gpt-4.1-mini", "openai/gpt-4.1"];
@@ -905,9 +918,60 @@
       }
     }
 
+    function getSessionOpenAiKey() {
+      try { return sessionStorage.getItem(SESSION_OPENAI_KEY) || ""; } catch { return ""; }
+    }
+
+    function setSessionOpenAiKey(val) {
+      try {
+        if (val) sessionStorage.setItem(SESSION_OPENAI_KEY, val);
+        else sessionStorage.removeItem(SESSION_OPENAI_KEY);
+      } catch {}
+    }
+
+    function updateServerBanner() {
+      const banner = document.getElementById("serverKeyBanner");
+      const dot = document.getElementById("envDot");
+      const txt = document.getElementById("envText");
+      const hasKey = openaiConfigured || Boolean(getSessionOpenAiKey()) || Boolean(document.getElementById("openaiKeyInput").value.trim());
+
+      if (isServerless) {
+        if (hasKey) {
+          banner.style.display = "none";
+          dot.className = "dot ok";
+          txt.textContent = document.getElementById("modelSelect").value || "openai/gpt-4o-mini";
+        } else {
+          banner.style.display = "block";
+          dot.className = "dot err";
+          txt.textContent = uiLang === "ar" ? "أدخل مفتاح OpenAI للتشغيل" : "Enter OpenAI API key";
+        }
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function activateServerOpenAiKey() {
+      const input = document.getElementById("bannerOpenAiKey");
+      const key = input.value.trim();
+      if (!key) return showToast(uiLang === "ar" ? "أدخل مفتاح OpenAI (sk-...)" : "Enter your OpenAI key (sk-...)");
+      setSessionOpenAiKey(key);
+      document.getElementById("openaiKeyInput").value = "";
+      input.value = "";
+      onProviderChange();
+      updateServerBanner();
+      showToast(uiLang === "ar" ? "✅ تم تفعيل مفتاح OpenAI لجلستك بنجاح!" : "✅ OpenAI API key activated for your session!");
+    }
+
     async function saveOpenAiKey() {
       const key = document.getElementById("openaiKeyInput").value.trim();
       if (!key) return showToast(uiLang === "ar" ? "أدخل المفتاح أولاً" : "Enter API key first");
+      if (isServerless) {
+        setSessionOpenAiKey(key);
+        document.getElementById("openaiKeyInput").value = "";
+        onProviderChange();
+        updateServerBanner();
+        return showToast(uiLang === "ar" ? "تم حفظ مفتاح OpenAI لجلستك الحالية بنجاح" : "OpenAI key saved for your browser session");
+      }
       const res = await fetch("/api/settings/openai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -922,10 +986,11 @@
     }
 
     function getActiveSettings() {
+      const typedKey = document.getElementById("openaiKeyInput").value.trim();
       return {
-        provider: document.getElementById("providerSelect").value,
+        provider: isServerless ? "openai" : document.getElementById("providerSelect").value,
         model: document.getElementById("modelSelect").value,
-        openai_api_key: document.getElementById("openaiKeyInput").value.trim(),
+        openai_api_key: typedKey || getSessionOpenAiKey(),
         region: document.getElementById("regionInput").value.trim() || "Global",
         language: document.getElementById("reportLangSelect").value,
         fast: document.getElementById("fastModeCheck").checked,
@@ -938,11 +1003,29 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
+        isServerless = Boolean(data.env.serverless);
         tasksMeta = data.tasks || [];
         ollamaModels = data.env.ollama_models || [];
         openaiModels = data.env.openai_models || openaiModels;
         openaiConfigured = Boolean(data.env.openai_configured);
         resolvedDefaultModel = data.env.resolved_model || "auto";
+
+        const providerSel = document.getElementById("providerSelect");
+        if (isServerless) {
+          // Cloud server mode: only OpenAI API is used; Ollama is local-only
+          providerSel.value = "openai";
+          const ollamaOpt = providerSel.querySelector('option[value="ollama"]');
+          if (ollamaOpt) {
+            ollamaOpt.disabled = true;
+            ollamaOpt.textContent = uiLang === "ar"
+              ? "🆓 Ollama (يعمل عند تحميل الكود على جهازك فقط)"
+              : "🆓 Ollama (available when running locally)";
+          }
+        } else if (!prefs.provider && resolvedDefaultModel.startsWith("openai/")) {
+          providerSel.value = "openai";
+        } else if (!prefs.provider) {
+          providerSel.value = "ollama";
+        }
 
         const dot = document.getElementById("envDot");
         const txt = document.getElementById("envText");
@@ -951,17 +1034,17 @@
           txt.textContent = `${data.env.resolved_model}`;
         } else {
           dot.className = "dot err";
-          txt.textContent = uiLang === "ar" ? "أضف مفتاح OpenAI من ⚙️" : "Set API key in ⚙️";
+          txt.textContent = isServerless
+            ? (uiLang === "ar" ? "أدخل مفتاح OpenAI للتشغيل" : "Enter OpenAI API key")
+            : (uiLang === "ar" ? "شغّل Ollama محلياً" : "Start local Ollama");
         }
 
-        if (!prefs.provider && resolvedDefaultModel.startsWith("openai/")) {
-          document.getElementById("providerSelect").value = "openai";
-        }
         onProviderChange();
         if (prefs.model) {
           const sel = document.getElementById("modelSelect");
           if ([...sel.options].some(o => o.value === prefs.model)) sel.value = prefs.model;
         }
+        updateServerBanner();
       } catch {
         document.getElementById("envDot").className = "dot err";
         document.getElementById("envText").textContent = "Offline";

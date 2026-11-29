@@ -222,6 +222,45 @@ def test_serverless_six_expert_engine_generates_all_reports_without_crewai(
     assert len(streamed) >= 6
 
 
+def test_local_runs_free_ollama_while_server_requires_openai_with_session_isolation(
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import patch
+
+    from enterprise_market_intelligence_system___multi_expert_ai.config_loader import (
+        AppConfig,
+        check_environment,
+        save_env_key,
+    )
+
+    # 1. Local mode: free Ollama, serverless=False
+    with (
+        patch.dict("os.environ", {}, clear=True),
+        patch(
+            "enterprise_market_intelligence_system___multi_expert_ai.config_loader.list_ollama_models",
+            return_value=["llama3.2:latest"],
+        ),
+    ):
+        local_env = check_environment(AppConfig())
+        assert local_env["serverless"] is False
+        assert local_env["resolved_model"] == "ollama/llama3.2:latest"
+        assert local_env["llm_ready"] is True
+
+    # 2. Cloud server (Vercel): serverless=True, requires OpenAI key, never leaks into os.environ
+    with patch.dict("os.environ", {"VERCEL": "1"}, clear=True):
+        cloud_env = check_environment(AppConfig())
+        assert cloud_env["serverless"] is True
+        assert cloud_env["resolved_model"] == "openai/gpt-4o-mini"
+        assert cloud_env["llm_ready"] is False
+
+        # Saving key on serverless must NOT write .env or pollute shared os.environ
+        save_env_key(tmp_path, "OPENAI_API_KEY", "sk-visitor-private")
+        assert not (tmp_path / ".env").exists()
+        import os
+
+        assert "OPENAI_API_KEY" not in os.environ
+
+
 def test_regression_d13_sqlite_like_wildcards_escaped(tmp_path: Path) -> None:
     """Regression D-13: Searching for literal '%' or '_' must NOT match unrelated records."""
     store = LocalMemoryStore(tmp_path / "like_test.db")

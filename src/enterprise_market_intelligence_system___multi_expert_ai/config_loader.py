@@ -504,6 +504,7 @@ def check_environment(app_config: AppConfig) -> Dict[str, Any]:
         llm_note = f"Configured cloud provider model '{model}' via {spec['source']}."
 
     return {
+        "serverless": is_serverless_env(),
         "crewai_installed": crewai_version is not None,
         "crewai_version": crewai_version,
         "resolved_model": model,
@@ -519,12 +520,14 @@ def check_environment(app_config: AppConfig) -> Dict[str, Any]:
 
 
 def save_env_key(project_root: Path, key_name: str, value: str) -> Path:
-    """Safely create or update a key inside the local gitignored .env file (or runtime env on serverless)."""
+    """Safely create or update a key inside the local gitignored .env file (local only)."""
     clean_val = value.strip().replace("\r", "").replace("\n", "")
-    os.environ[key_name] = clean_val
     env_path = project_root / ".env"
     if is_serverless_env():
+        # Never mutate shared process env across multi-user serverless visitors
         return env_path
+
+    os.environ[key_name] = clean_val
 
     lines: List[str] = []
     if env_path.exists():
