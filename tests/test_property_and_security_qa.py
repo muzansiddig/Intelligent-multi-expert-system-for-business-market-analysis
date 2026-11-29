@@ -151,6 +151,77 @@ def test_vercel_root_main_exports_asgi_app() -> None:
     assert callable(mod.app)
 
 
+def test_serverless_six_expert_engine_generates_all_reports_without_crewai(
+    tmp_path: Path,
+) -> None:
+    """Verify lightweight Vercel 6-expert engine works end-to-end with zero CrewAI dependency."""
+    from unittest.mock import patch
+
+    from enterprise_market_intelligence_system___multi_expert_ai.config_loader import (
+        AppConfig,
+        ExecutionConfig,
+        LLMConfig,
+        QualityAssuranceConfig,
+        ToolsConfig,
+    )
+    from enterprise_market_intelligence_system___multi_expert_ai.quality_assurance import (
+        REPORT_FILES,
+    )
+    from enterprise_market_intelligence_system___multi_expert_ai.serverless_engine import (
+        run_lightweight_six_expert_analysis,
+    )
+
+    pad = "Detailed consulting-grade strategic analysis grounded in verified market metrics. " * 12
+    canned = [
+        f"# Market\nTAM is $15B with 12% CAGR, 3 segments, SWOT competitors, entry risks, Sources: https://example.com\n{pad}",
+        f"# Marketing\n5 channels with CAC, ROI, ABM top 50, content calendar, messaging KPIs, 90-day timeline.\n{pad}",
+        f"# Finance\nConservative, Base, Optimistic 5-year projections $2.1M, LTV $40K, CAC $3K, ROI 340%, break-even Month 8.\n{pad}",
+        f"# Sales\n25 prospect companies, decision-maker CEO/CTO mapping, outreach playbook, objection pipeline conversion.\n{pad}",
+        f"# Tech\nTech stack, REST API integration, automation ROI, security scalability feasibility, Phase 1 Month 1-3 timeline.\n{pad}",
+        f"# Ops\nAligns strategy market, marketing acquisition, financial ROI budget, sales pipeline, technical integration, Q1-Q4 KPIs feedback.\n{pad}",
+    ]
+    call_idx = {"i": 0}
+
+    def fake_llm(_cfg, _msgs, *, stream=False, on_delta=None):
+        text = canned[min(call_idx["i"], len(canned) - 1)]
+        call_idx["i"] += 1
+        if on_delta:
+            on_delta(text[:40])
+        return text
+
+    streamed = []
+    cfg = AppConfig(
+        llm=LLMConfig(provider="openai", model="openai/gpt-4o-mini", api_key="sk-test"),
+        execution=ExecutionConfig(stream=True),
+        tools=ToolsConfig(web_search_enabled=False),
+        quality_assurance=QualityAssuranceConfig(min_word_count=30),
+    )
+
+    with patch(
+        "enterprise_market_intelligence_system___multi_expert_ai.serverless_engine.call_lightweight_chat_llm",
+        side_effect=fake_llm,
+    ):
+        outcome = run_lightweight_six_expert_analysis(
+            cfg,
+            {
+                "target_market": "SaaS Companies",
+                "region": "Global",
+                "timeframe": "2025-2026",
+                "focus": "B2B Enterprise",
+            },
+            tmp_path,
+            on_chunk=lambda t, c: streamed.append((t, c)),
+        )
+
+    assert outcome["audit"]["overall_passed"] is True
+    assert outcome["audit"]["average_quality_score"] == 100.0
+    assert (tmp_path / "00_executive_summary.md").exists()
+    assert (tmp_path / "qa_validation_report.json").exists()
+    for filename, _ in REPORT_FILES.values():
+        assert (tmp_path / filename).exists()
+    assert len(streamed) >= 6
+
+
 def test_regression_d13_sqlite_like_wildcards_escaped(tmp_path: Path) -> None:
     """Regression D-13: Searching for literal '%' or '_' must NOT match unrelated records."""
     store = LocalMemoryStore(tmp_path / "like_test.db")

@@ -242,8 +242,8 @@ def execute_analysis(
     on_chunk: Optional[Any] = None,
     on_run_created: Optional[Any] = None,
 ) -> Dict[str, Any]:
-    """Run the 6-agent CrewAI pipeline and save all 6 reports + Executive Summary + QA."""
-    from .crew import EnterpriseMarketIntelligenceSystemMultiExpertAiCrew
+    """Run the 6-agent pipeline (CrewAI locally or lightweight streaming engine on Vercel)."""
+    from .config_loader import is_serverless_env
 
     if "output_language" not in inputs:
         inputs = {
@@ -262,8 +262,7 @@ def execute_analysis(
             f"LLM not ready: {env_status['llm_note']}\n"
             "Options:\n"
             "  1) Free local mode (no API keys): install/start Ollama and run `ollama pull llama3.2`\n"
-            "  2) Cloud mode: set GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in .env "
-            "or pass --model <provider/model>"
+            "  2) Cloud mode: set OPENAI_API_KEY, GROQ_API_KEY, or GEMINI_API_KEY in .env / Vercel Settings"
         )
 
     run_dir = _create_run_output_dir(
@@ -272,6 +271,23 @@ def execute_analysis(
     if on_run_created:
         on_run_created(run_dir)
     model_spec = resolve_model_spec(app_config.llm)
+
+    use_crewai = not is_serverless_env()
+    if use_crewai:
+        try:
+            from .crew import EnterpriseMarketIntelligenceSystemMultiExpertAiCrew
+        except ImportError:
+            use_crewai = False
+
+    if not use_crewai:
+        from .serverless_engine import run_lightweight_six_expert_analysis
+
+        return run_lightweight_six_expert_analysis(
+            app_config=app_config,
+            inputs=inputs,
+            run_dir=run_dir,
+            on_chunk=on_chunk,
+        )
 
     print("\n" + "=" * 68)
     print("AI Business Strategy & Market Intelligence System")

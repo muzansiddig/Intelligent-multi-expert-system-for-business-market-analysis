@@ -6,8 +6,15 @@ import json
 import math
 from typing import Any, Dict, List, Optional, Type
 
-from crewai.tools import BaseTool
 from pydantic import BaseModel, ConfigDict, Field
+
+try:
+    from crewai.tools import BaseTool
+except ImportError:  # Lightweight serverless runtime without heavy CrewAI extras
+    class BaseTool(BaseModel):  # type: ignore[no-redef]
+        name: str = ""
+        description: str = ""
+        args_schema: Type[BaseModel] = BaseModel
 
 
 class FinancialModelInput(BaseModel):

@@ -1,11 +1,13 @@
 [project]
 name = "enterprise_market_intelligence_system___multi_expert_ai"
-version = "0.2.0"
-description = "AI Business Strategy & Market Intelligence System powered by a 6-agent CrewAI pipeline"
+version = "0.3.0"
+description = "AI Business Strategy & Market Intelligence System — 6-expert AI advisor with web UI & local memory"
 authors = [{ name = "AI Strategy System Team", email = "muzansiddiv11@gmail.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "crewai[file-processing,litellm,tools]==1.14.4",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
+    "pydantic>=2.11.0",
     "pyyaml>=6.0.2",
     "requests>=2.32.3",
     "beautifulsoup4>=4.12.3",
@@ -13,6 +15,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+crew = [
+    "crewai[file-processing,litellm,tools]==1.14.4",
+]
 dev = [
     "pytest>=8.0.0",
 ]

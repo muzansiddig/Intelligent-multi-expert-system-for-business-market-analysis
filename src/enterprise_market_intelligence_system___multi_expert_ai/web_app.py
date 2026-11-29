@@ -345,10 +345,16 @@ def call_chat_llm(
     cfg: AppConfig,
     messages: List[Dict[str, str]],
 ) -> str:
-    """Send a memory-aware conversational request to the active LLM (Ollama or OpenAI)."""
-    llm = build_crewai_llm(cfg.llm)
-    response = llm.call(messages)
-    return str(response or "").strip()
+    """Send a memory-aware conversational request to the active LLM (Ollama/OpenAI/Groq/Gemini)."""
+    from .serverless_engine import call_lightweight_chat_llm
+
+    try:
+        return call_lightweight_chat_llm(cfg, messages, stream=False)
+    except Exception:
+        # Fallback to CrewAI LLM wrapper for non-OpenAI-compatible providers (e.g. Anthropic)
+        llm = build_crewai_llm(cfg.llm)
+        response = llm.call(messages)
+        return str(response or "").strip()
 
 
 def _run_job_worker(

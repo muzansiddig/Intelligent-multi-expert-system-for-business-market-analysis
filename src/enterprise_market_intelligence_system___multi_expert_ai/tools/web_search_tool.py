@@ -7,8 +7,15 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import requests
 from bs4 import BeautifulSoup
-from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
+
+try:
+    from crewai.tools import BaseTool
+except ImportError:  # Lightweight serverless runtime without heavy CrewAI extras
+    class BaseTool(BaseModel):  # type: ignore[no-redef]
+        name: str = ""
+        description: str = ""
+        args_schema: Type[BaseModel] = BaseModel
 
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

@@ -946,12 +946,12 @@
 
         const dot = document.getElementById("envDot");
         const txt = document.getElementById("envText");
-        if (data.env.crewai_installed && data.env.llm_ready) {
+        if (data.env.llm_ready) {
           dot.className = "dot ok";
           txt.textContent = `${data.env.resolved_model}`;
         } else {
           dot.className = "dot err";
-          txt.textContent = uiLang === "ar" ? "تحقق من الإعدادات" : "Check settings";
+          txt.textContent = uiLang === "ar" ? "أضف مفتاح OpenAI من ⚙️" : "Set API key in ⚙️";
         }
 
         if (!prefs.provider && resolvedDefaultModel.startsWith("openai/")) {
