@@ -1,4 +1,4 @@
-User name is John Doe.
-User is an AI Engineer.
-User is interested in AI Agents.
-User is based in San Francisco, California.
+Default Analysis Preferences:
+- Deliver executive-ready, structured Markdown reports with tables and clear headings.
+- Always distinguish verified public sources (with URLs) from modeling assumptions.
+- Prefer actionable 30/60/90-day and quarterly milestones with measurable KPIs.

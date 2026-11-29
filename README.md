@@ -43,22 +43,36 @@ Cross-validated recommendations across all agents
 Comprehensive verification and quality checks
 🛠️ Installation & Setup
 Prerequisites
-Python 3.8+
-pip package manager
+Python 3.10 – 3.13
+pip package manager (or `uv`)
+Ollama (free local LLM runtime — https://ollama.com) for zero-API-key execution, OR an optional cloud API key (Groq / Gemini / OpenAI / Anthropic)
 Quick Start
 # Clone the repository
 git clone https://github.com/your-username/ai-business-strategy-system.git
 cd ai-business-strategy-system
 
-# Install dependencies
+# Install dependencies (pip or uv)
 pip install -r requirements.txt
+# Or with uv (creates .venv — then run commands with `uv run python main.py ...`):
+# uv sync
 
-# Run the system
-python main.py
+# Pull a free local LLM model (no API keys required)
+ollama pull llama3.2
+
+# Verify environment readiness
+python main.py --check-env        # or: uv run python main.py --check-env
+
+# Run the system (CLI)
+python main.py                    # or: uv run python main.py
+
+# Or launch the simple Arabic/English Dedicated Business Chatbot (with Local Memory & optional OpenAI)
+uv run python web.py
+# Launch Web UI in the background so your terminal stays free:
+uv run python web.py --background
 Configuration
-No API keys required - system uses free tools
-Optional: Configure custom parameters in config.yaml
-Ready to run - no additional setup needed
+No API keys required - defaults to free local Ollama + DuckDuckGo search + SafeWebScraper + deterministic Financial Calculator
+Optional: Configure custom parameters in config.yaml (or copy .env.example to .env to use a cloud LLM)
+Ready to run - outputs are automatically saved to outputs/<market>_<timestamp>/
 🚀 Usage
 Basic Usage
 # Run market analysis for any business sector

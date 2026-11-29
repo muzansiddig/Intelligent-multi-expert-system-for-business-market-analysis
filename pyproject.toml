@@ -1,11 +1,23 @@
 [project]
 name = "enterprise_market_intelligence_system___multi_expert_ai"
-version = "0.1.0"
-description = "enterprise_market_intelligence_system___multi_expert_ai using crewAI"
-authors = [{ name = "Your Name", email = "you@example.com" }]
+version = "0.2.0"
+description = "AI Business Strategy & Market Intelligence System powered by a 6-agent CrewAI pipeline"
+authors = [{ name = "AI Strategy System Team", email = "muzansiddiv11@gmail.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "crewai[file-processing,litellm,tools]==1.14.4",
+    "pyyaml>=6.0.2",
+    "requests>=2.32.3",
+    "beautifulsoup4>=4.12.3",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+search = [
+    "ddgs>=9.0.0",
 ]
 
 [project.scripts]
@@ -15,6 +27,7 @@ train = "enterprise_market_intelligence_system___multi_expert_ai.main:train"
 replay = "enterprise_market_intelligence_system___multi_expert_ai.main:replay"
 test = "enterprise_market_intelligence_system___multi_expert_ai.main:test"
 run_with_trigger = "enterprise_market_intelligence_system___multi_expert_ai.main:run_with_trigger"
+web_ui = "enterprise_market_intelligence_system___multi_expert_ai.web_app:serve_web_app"
 
 [build-system]
 requires = ["hatchling"]
@@ -25,3 +38,7 @@ type = "crew"
 
 [tool.uv]
 override-dependencies = ["litellm<=1.82.6"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

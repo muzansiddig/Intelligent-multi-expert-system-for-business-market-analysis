@@ -1,0 +1,48 @@
+# AI Business Strategy & Market Intelligence System — Configuration
+# All settings here are optional; CLI arguments override these defaults.
+
+defaults:
+  market: "Digital Marketing Agencies"
+  region: "North America"
+  timeframe: "2025-2026"
+  focus: "B2B Enterprise"
+  language: "auto" # "auto" matches the user's input language, or set "Arabic" / "English"
+
+llm:
+  # "auto" prioritizes free local Ollama (no API keys required), then checks
+  # optional cloud API keys in .env (OPENAI_API_KEY, GROQ_API_KEY, GEMINI_API_KEY).
+  # To use OpenAI as an option, set provider: "openai" (or model: "openai/gpt-4o-mini")
+  # and put OPENAI_API_KEY in .env (or enter it in the Web UI / --openai-api-key).
+  provider: "auto" # "auto" | "ollama" | "openai"
+  model: "auto"
+  base_url: "http://127.0.0.1:11434"
+  temperature: 0.3
+  max_tokens: 2048
+  timeout: 300
+
+execution:
+  verbose: true
+  stream: true
+  max_iter: 12
+  max_rpm: null
+  max_execution_time: null
+  reasoning: false
+  output_dir: "outputs"
+
+tools:
+  # 100% free tools requiring zero API keys
+  web_search_enabled: true
+  web_scrape_enabled: true
+  financial_calculator_enabled: true
+  max_search_results: 6
+  scrape_timeout_seconds: 15
+  max_scrape_chars: 8000
+
+quality_assurance:
+  # Built-in CrewAI task guardrails & post-run 5-pillar QA validation
+  enabled: true
+  max_retries: 2
+  min_word_count: 120
+  require_sources: true
+  require_financial_metrics: true
+  require_timeline: true

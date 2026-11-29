@@ -1,94 +1,151 @@
 ---
 strategic_market_intelligence:
-  description: 'Conduct deep strategic analysis of {target_market} including: (1)
-    Total Addressable Market (TAM) sizing with 3-year projections (2) Market segmentation
-    and prioritization matrix (3) Competitive landscape mapping with SWOT analysis
-    (4) Market entry barriers and opportunities (5) Key success factors and strategic
-    positioning. Research industry reports, competitor websites, and market trends
-    using advanced web scraping.'
-  expected_output: 'Strategic Market Intelligence Report containing: TAM analysis
-    ($XXM with 3-year growth projections), Market segmentation matrix (3 high-priority
-    segments), Competitive analysis (top 10 players with positioning), Market entry
-    strategy with 4 strategic recommendations, Risk assessment and mitigation strategies,
-    and Strategic roadmap for market penetration.'
+  description: >
+    Conduct deep strategic market analysis of {target_market} in {region} for
+    timeframe {timeframe} with strategic focus on {focus}. Use your free web search
+    and web scraping tools to gather real market intelligence before writing:
+    (1) Total Addressable Market (TAM), SAM, and SOM sizing with CAGR and 3-year
+    growth projections;
+    (2) Market segmentation and prioritization matrix (top 3 high-priority segments);
+    (3) Competitive landscape mapping (top 10 players, positioning, and SWOT analysis);
+    (4) Market entry barriers, regulatory/macro factors, and whitespace opportunities;
+    (5) Key success factors, risk mitigation, and strategic market-entry roadmap.
+    Include a dedicated "Sources & Data Verification" section citing ONLY exact URLs
+    returned by your search tool (never invent URLs; label offline estimates clearly
+    as modeled assumptions). Never include Python or programming code blocks and
+    never truncate lists with '...'.
+  expected_output: >
+    A comprehensive Markdown Strategic Market Intelligence Report written in
+    {output_language}, containing:
+    Executive Overview, TAM/SAM/SOM sizing with CAGR and 3-year projections,
+    3-segment prioritization matrix, Competitive Landscape & SWOT table (top 10
+    players), 4 actionable market entry recommendations, Risk & Mitigation matrix,
+    phased strategic roadmap, and a Sources & Data Verification section with URLs.
   agent: chief_strategy_officer
+
 growth_marketing_strategy:
-  description: 'Design comprehensive marketing strategy for {target_market} based
-    on strategic intelligence: (1) Customer acquisition channels with ROI projections
-    (2) Account-based marketing (ABM) strategy (3) Content marketing roadmap (4) Performance
-    marketing campaigns (5) Brand positioning and messaging framework. Analyze competitor
-    marketing strategies and identify whitespace opportunities.'
-  expected_output: 'Growth Marketing Playbook with: Multi-channel acquisition strategy
-    (5 primary channels with projected CAC), ABM campaign framework targeting top
-    50 accounts, Content calendar with 20 high-impact pieces, Performance marketing
-    campaigns with budget allocation, Messaging framework with value propositions,
-    and 90-day marketing launch plan with KPIs.'
+  description: >
+    Design a comprehensive, data-driven growth marketing strategy for {target_market}
+    in {region} ({timeframe}, focus: {focus}) building directly on the Strategic
+    Market Intelligence Report:
+    (1) Multi-channel customer acquisition strategy across 5 primary channels with
+    projected CAC, conversion targets, and ROI estimates;
+    (2) Account-Based Marketing (ABM) framework targeting top 50 high-value accounts;
+    (3) Content marketing roadmap & editorial calendar (20 high-impact assets);
+    (4) Performance marketing campaigns with percentage budget allocation;
+    (5) Brand positioning, ICP messaging matrix, and differentiation framework;
+    (6) Phased 90-day marketing launch plan (Days 1-30, 31-60, 61-90) with weekly
+    milestones and KPIs.
+  expected_output: >
+    A comprehensive Markdown Growth Marketing Playbook written in {output_language},
+    containing: 5-channel
+    acquisition strategy table with projected CAC & ROI, ABM framework for top 50
+    accounts, 20-piece content calendar, performance campaign budget allocation,
+    value proposition & messaging matrix, and a 90-day launch timeline with KPIs.
   agent: growth_marketing_director
   context:
-  - strategic_market_intelligence
+    - strategic_market_intelligence
+
 financial_modeling_revenue_optimization:
-  description: 'Build comprehensive financial models for {target_market} opportunity:
-    (1) Revenue projections with multiple scenarios (2) Unit economics and pricing
-    optimization (3) Customer lifetime value (LTV) modeling (4) Market penetration
-    and share calculations (5) Investment requirements and ROI analysis. Create dynamic
-    models that support strategic and marketing decisions.'
-  expected_output: 'Financial Model Package containing: 5-year revenue projections
-    (conservative/base/optimistic scenarios), Unit economics dashboard (LTV, CAC,
-    payback period), Pricing strategy with elasticity analysis, Market share capture
-    model with milestone targets, Investment and resource requirements, and Financial
-    KPIs and monitoring framework.'
+  description: >
+    Build a rigorous, verified financial model for the {target_market} opportunity
+    in {region} ({timeframe}, focus: {focus}) aligned with the Market Intelligence
+    and Growth Marketing CAC/channel assumptions.
+    You MUST call the `financial_model_calculator` tool with realistic, transparent
+    assumptions for this market to produce exact, verified multi-scenario outputs:
+    (1) 3-year and 5-year revenue & net profit projections across Conservative,
+    Base, and Optimistic scenarios;
+    (2) Unit economics dashboard (ARPU, Gross Margin, LTV, CAC, LTV:CAC ratio,
+    CAC payback period in months);
+    (3) Pricing tiers & packaging strategy with elasticity/sensitivity analysis;
+    (4) Break-even timeline, initial capital allocation, and 3-year ROI analysis;
+    (5) Market share capture milestones and financial KPI monitoring framework.
+  expected_output: >
+    A comprehensive Markdown Financial Model Package written in {output_language},
+    containing: Explicit modeling
+    assumptions, verified multi-scenario (Conservative/Base/Optimistic) 3-5 year
+    revenue and profit tables from financial_model_calculator, Unit Economics table
+    (LTV, CAC, LTV:CAC, payback period), break-even month and ROI percentages,
+    pricing & sensitivity analysis, investment requirements, and financial KPIs.
   agent: revenue_analytics_specialist
   context:
-  - strategic_market_intelligence
-  - growth_marketing_strategy
+    - strategic_market_intelligence
+    - growth_marketing_strategy
+
 advanced_sales_intelligence_execution:
-  description: 'Execute advanced sales operations for {target_market}: (1) Identify
-    and qualify 25 enterprise prospects with complete intelligence (2) Map decision-maker
-    networks and buying processes (3) Analyze buying signals and timing (4) Create
-    personalized outreach sequences with multi-touch campaigns (5) Build sales playbooks
-    with objection handling. Research company structures, recent changes, and growth
-    indicators.'
-  expected_output: 'Sales Operations Package with: Qualified prospect database (25
-    companies with complete profiles), Decision-maker mapping and org charts, Buying
-    signal analysis and timing recommendations, Multi-touch outreach campaigns (50+
-    personalized messages), Sales playbooks with process optimization, and Pipeline
-    management framework with conversion tracking.'
+  description: >
+    Create a complete Sales Operations & Revenue Execution Plan for {target_market}
+    in {region} ({timeframe}, focus: {focus}) aligned with the strategy, marketing
+    ICP, and financial pricing/CAC targets. Use web search to identify real
+    representative companies in the target sector:
+    (1) Qualified prospect database of 25 target accounts (real researched companies
+    or clearly marked ICP archetype slots where private data is unavailable) with
+    size, pain points, and qualification tier;
+    (2) Decision-maker buying committee mapping and org-chart roles;
+    (3) Buying signals, trigger events, and outreach timing recommendations;
+    (4) Multi-touch personalized outreach sequences (email, LinkedIn, call scripts);
+    (5) End-to-end sales playbook with qualification criteria (MEDDPICC/BANT),
+    objection handling scripts, and pipeline conversion funnel tracking.
+  expected_output: >
+    A comprehensive Markdown Sales Operations Package written in {output_language},
+    containing: Qualified prospect
+    target table (25 accounts), decision-maker & buying committee map, buying signal
+    triggers, multi-touch outreach templates & cadence, objection-handling sales
+    playbook, and pipeline stages with conversion rate KPIs.
   agent: vp_of_sales_operations
   context:
-  - strategic_market_intelligence
-  - growth_marketing_strategy
-  - financial_modeling_revenue_optimization
+    - strategic_market_intelligence
+    - growth_marketing_strategy
+    - financial_modeling_revenue_optimization
+
 technical_solutions_integration_architecture:
-  description: 'Develop technical solutions for {target_market} prospects: (1) Analyze
-    technology stacks and integration capabilities (2) Map automation opportunities
-    and technical requirements (3) Create technical proposals with implementation
-    roadmaps (4) Assess API compatibility and data architecture (5) Design scalable
-    solutions with ROI calculations. Research enterprise software landscape and integration
-    challenges.'
-  expected_output: 'Technical Solutions Package containing: Technology stack analysis
-    for top prospects, Integration capability assessment and compatibility matrix,
-    Automation opportunity mapping with ROI projections, Technical proposals with
-    implementation timelines, API documentation and architecture diagrams, and Solution
-    scalability framework with performance metrics.'
+  description: >
+    Develop a practical, scalable Technical Solutions & Implementation Guide for
+    delivering and integrating solutions for {target_market} ({focus} in {region},
+    {timeframe}):
+    (1) Target customer technology stack analysis and common integration landscape;
+    (2) Reference system architecture, data flows, and API compatibility matrix;
+    (3) High-ROI workflow automation opportunities and feasibility assessment;
+    (4) Security, compliance, and scalability requirements;
+    (5) Phased implementation roadmap (Phase 1 MVP, Phase 2 Scale, Phase 3
+    Enterprise Automation) with timelines, resource needs, and technical ROI.
+  expected_output: >
+    A comprehensive Markdown Technical Implementation Guide written in
+    {output_language}, containing: Target tech
+    stack analysis, integration & API compatibility matrix, reference architecture
+    (including ASCII/Mermaid flow), automation opportunity & feasibility table with
+    ROI estimates, security/scalability checklist, and a phased implementation
+    timeline.
   agent: technical_solutions_architect
   context:
-  - strategic_market_intelligence
-  - advanced_sales_intelligence_execution
+    - strategic_market_intelligence
+    - advanced_sales_intelligence_execution
+
 operational_excellence_feedback_integration:
-  description: 'Orchestrate and optimize all market penetration activities for {target_market}:
-    (1) Integrate insights from all teams and create unified action plan (2) Implement
-    performance tracking and feedback loops (3) Optimize processes and resource allocation
-    (4) Create continuous improvement framework (5) Monitor KPIs and adjust strategies
-    in real-time. Coordinate cross-functional execution and ensure alignment.'
-  expected_output: 'Operations Excellence Report with: Unified go-to-market execution
-    plan integrating all team insights, Performance dashboard with real-time KPIs
-    and alerts, Process optimization recommendations with efficiency gains, Feedback
-    integration system with continuous improvement cycles, Resource allocation optimization
-    with ROI tracking, and Strategic recommendations for market dominance and scaling.'
+  description: >
+    Act as Chief Operating Officer to orchestrate and cross-validate ALL five
+    upstream plans (Strategy, Marketing, Finance, Sales, Technical Solutions) for
+    {target_market} in {region} ({timeframe}, focus: {focus}):
+    (1) Cross-Agent Consistency Check: explicitly verify alignment between Market
+    Strategy, Marketing CAC/channels, Financial Model budgets/ROI, Sales pipeline
+    targets, and Technical implementation timelines—flag and resolve any gaps;
+    (2) Unified Go-To-Market Execution Plan across Q1-Q4 with owners and milestones;
+    (3) Executive KPI Dashboard with leading/lagging metrics, targets, and alert
+    thresholds across all 5 functions;
+    (4) Resource allocation, hiring/tooling budget aligned to the Financial Model;
+    (5) Continuous feedback loops, operational governance cadence (weekly/monthly/
+    quarterly), and scaling playbook for long-term market capture.
+  expected_output: >
+    A comprehensive Markdown Operations Excellence Plan written in {output_language},
+    containing: Cross-Agent
+    Validation & Alignment summary, Unified Q1-Q4 Go-To-Market Execution Roadmap,
+    Executive KPI Dashboard table (covering Strategy, Marketing, Finance, Sales,
+    and Tech), Resource Allocation & Budget Alignment plan, Continuous Improvement
+    & Feedback Loop framework, and Scaling Recommendations.
   agent: chief_operating_officer
   context:
-  - strategic_market_intelligence
-  - growth_marketing_strategy
-  - financial_modeling_revenue_optimization
-  - advanced_sales_intelligence_execution
-  - technical_solutions_integration_architecture
+    - strategic_market_intelligence
+    - growth_marketing_strategy
+    - financial_modeling_revenue_optimization
+    - advanced_sales_intelligence_execution
+    - technical_solutions_integration_architecture

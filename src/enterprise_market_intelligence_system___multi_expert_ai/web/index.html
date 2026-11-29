@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستشار الأعمال الذكي | AI Business Advisor</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --sidebar: #0f172a;
+      --surface: #162033;
+      --surface-hover: #1e2c45;
+      --border: #273449;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+      --user-bubble: #134e4a;
+      --bot-bubble: #162033;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 16px;
+      --sans: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ---------------- SIDEBAR (LOCAL MEMORY) ---------------- */
+    .sidebar {
+      width: 295px;
+      min-width: 265px;
+      background: var(--sidebar);
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      gap: 12px;
+      z-index: 15;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 4px 8px;
+    }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      color: #052e22;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .brand small { color: var(--muted); font-size: 0.76rem; display: block; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #042f2e;
+      font-weight: 700;
+    }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+    .btn-accent {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .memory-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-inline-end: 2px;
+    }
+    .history-item {
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.14s;
+    }
+    .history-item:hover { background: var(--surface); border-color: var(--border); }
+    .history-item.active {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .history-title {
+      font-size: 0.87rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .history-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+      opacity: 0.65;
+      font-size: 0.85rem;
+    }
+    .del-btn:hover { opacity: 1; color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.79rem;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--primary); box-shadow: 0 0 8px var(--primary); }
+    .dot.err { background: var(--danger); }
+
+    /* ---------------- MAIN CHAT AREA ---------------- */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+      background: radial-gradient(circle at top center, #13203b 0%, var(--bg) 52%);
+    }
+
+    .chat-header {
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .chat-header-title {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .messages-inner {
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Welcome screen */
+    .welcome {
+      margin: auto;
+      text-align: center;
+      max-width: 720px;
+      padding: 28px 10px;
+    }
+    .welcome-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+      margin-bottom: 12px;
+    }
+    .welcome h2 {
+      margin: 0 0 10px;
+      font-size: 1.65rem;
+      line-height: 1.35;
+    }
+    .welcome p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      text-align: start;
+    }
+    .starter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .starter-card:hover {
+      border-color: var(--primary);
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+    .starter-card strong { display: block; font-size: 0.93rem; margin-bottom: 4px; color: var(--text); }
+    .starter-card span { font-size: 0.82rem; color: var(--muted); }
+
+    /* Chat Bubbles */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .msg-row.user .avatar { background: var(--primary); color: #042f2e; }
+    .msg-row.assistant .avatar { background: #1e293b; border: 1px solid var(--border); color: var(--accent); }
+
+    .bubble {
+      max-width: 82%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 0.96rem;
+      line-height: 1.72;
+      word-break: break-word;
+      direction: auto;
+    }
+    .msg-row.user .bubble {
+      background: var(--user-bubble);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-start-end-radius: 4px;
+    }
+    .msg-row.assistant .bubble {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border);
+      border-start-start-radius: 4px;
+    }
+
+    .bubble h1, .bubble h2, .bubble h3 { color: #a7f3d0; margin: 0.8em 0 0.35em; font-size: 1.05rem; }
+    .bubble ul { padding-inline-start: 20px; margin: 8px 0; }
+    .bubble table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.86rem; }
+    .bubble th, .bubble td { border: 1px solid var(--border); padding: 6px 9px; }
+    .bubble th { background: rgba(15, 23, 42, 0.7); }
+    .bubble a { color: var(--accent); }
+
+    /* Progress Steps inside Bubble */
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 7px;
+      margin: 10px 0 12px;
+    }
+    .step-pill {
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .step-pill.active {
+      border-color: var(--warning);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .step-pill.done {
+      border-color: var(--primary);
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    /* Report Result Cards */
+    .results-strip {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .results-strip-title {
+      font-size: 0.84rem;
+      color: #a7f3d0;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .report-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .report-card-btn {
+      background: var(--bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s;
+    }
+    .report-card-btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+    }
+
+    /* ---------------- COMPOSER (BOTTOM INPUT) ---------------- */
+    .composer-wrap {
+      padding: 14px 20px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.92);
+    }
+    .composer {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .composer:focus-within { border-color: var(--primary); }
+    .composer textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.97rem;
+      resize: none;
+      outline: none;
+      min-height: 46px;
+      max-height: 150px;
+      line-height: 1.5;
+    }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .composer-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* ---------------- RESULTS READER MODAL / DRAWER ---------------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 18px;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--sidebar);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: min(880px, 96vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-sm { width: min(520px, 95vw); }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.05rem; }
+    .modal-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      line-height: 1.75;
+      font-size: 0.96rem;
+      direction: auto;
+    }
+    .modal-body h1, .modal-body h2, .modal-body h3 { color: #a7f3d0; margin-top: 1.1em; }
+    .modal-body table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.88rem; }
+    .modal-body th, .modal-body td { border: 1px solid var(--border); padding: 7px 10px; }
+    .modal-body th { background: var(--surface); }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    .field input[type="text"], .field input[type="password"], .field select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      inset-inline-start: 22px;
+      background: #064e3b;
+      border: 1px solid var(--primary);
+      color: #ecfdf5;
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 0.86rem;
+      display: none;
+      z-index: 60;
+    }
+
+    @media (max-width: 780px) {
+      .sidebar { display: none; }
+      .sidebar.mobile-open {
+        display: flex;
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 285px;
+      }
+      .bubble { max-width: 92%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR: LOCAL MEMORY OF PAST CONVERSATIONS & ANALYSES -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">✦</div>
+        <div>
+          <h1 data-i18n="appTitle">مستشار الأعمال الذكي</h1>
+          <small data-i18n="appSub">شات بوت متخصص + ذاكرة محلية</small>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="newConversation()" data-i18n="newChatBtn">➕ محادثة / تحليل جديد</button>
+
+      <input type="text" id="historySearch" class="search-input" placeholder="🔍 ابحث في المعاملات السابقة..." oninput="loadConversations()" />
+
+      <div class="memory-heading">
+        <span data-i18n="memoryTitle">🧠 ذاكرة المعاملات السابقة (محفوظة على جهازك)</span>
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+
+      <div class="sidebar-footer">
+        <div class="status-chip">
+          <span class="dot" id="envDot"></span>
+          <span id="envText">جاري الاتصال...</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" style="flex:1;" onclick="openSettings()" data-i18n="settingsBtn">⚙️ الإعدادات / OpenAI</button>
+          <button class="btn btn-sm" id="langBtn" onclick="toggleUiLang()">English</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CHAT & RESULTS AREA -->
+    <main class="main" aria-label="محادثة مستشار الأعمال والنتائج">
+      <header class="chat-header">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <button class="btn btn-sm" aria-label="فتح القائمة الجانبية" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')" style="padding:6px 9px;">☰</button>
+          <div class="chat-header-title" id="headerTitle" data-i18n="headerDefault">محادثة جديدة — مستشار السوق والأعمال</div>
+        </div>
+        <div class="header-badges">
+          <button class="btn btn-accent btn-sm" id="headerReportsBtn" style="display:none;" onclick="openFirstReport()" data-i18n="viewReportsBtn">📊 عرض التقارير</button>
+          <button class="btn btn-sm" aria-label="الإعدادات" onclick="openSettings()" title="الإعدادات">⚙️</button>
+        </div>
+      </header>
+
+      <div class="messages-wrap" id="messagesWrap">
+        <div class="messages-inner" id="messagesInner" role="log" aria-live="polite"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="chatInput" rows="2" aria-label="اكتب سؤالك أو فكرة مشروعك" placeholder="اكتب فكرة مشروعك أو سؤالك بلغتك العادية... (مثال: أريد دراسة سوق متجر عطور في السعودية)"></textarea>
+          <div class="composer-actions">
+            <span class="composer-hint" data-i18n="composerHint">🧠 يتذكر جميع معاملاتك ومشاريعك السابقة المحفوظة على هذا الجهاز</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-accent" id="deepAnalyzeBtn" onclick="sendFullAnalysis()" data-i18n="deepAnalyzeBtn">📊 تحليل شامل (6 خبراء)</button>
+              <button class="btn btn-primary" id="sendChatBtn" onclick="sendQuickChat()" data-i18n="sendChatBtn">💬 إرسال</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RESULTS READER MODAL -->
+  <div class="overlay" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" onclick="if(event.target===this) closeModal('reportModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="reportModalTitle">التقرير</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" onclick="copyModalReport()" data-i18n="copyBtn">📋 نسخ</button>
+          <button class="btn btn-sm" onclick="downloadModalReport()" data-i18n="downloadBtn">⬇️ تحميل</button>
+          <button class="btn btn-sm" aria-label="إغلاق" onclick="closeModal('reportModal')">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="reportModalBody"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (OLLAMA FREE / OPTIONAL OPENAI) -->
+  <div class="overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalHeading" onclick="if(event.target===this) closeModal('settingsModal')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="settingsModalHeading" data-i18n="settingsTitle">⚙️ إعدادات المستشار والذكاء الاصطناعي</h3>
+        <button class="btn btn-sm" aria-label="إغلاق" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="providerSelect" data-i18n="providerLabel">مزود الذكاء الاصطناعي</label>
+          <select id="providerSelect" onchange="onProviderChange()">
+            <option value="ollama">🆓 Ollama (مجاني محلي — بدون مفتاح)</option>
+            <option value="openai">⚡ OpenAI (اختياري لمن يريد — GPT-4o / 4o-mini)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="modelSelect" data-i18n="modelLabel">النموذج</label>
+          <select id="modelSelect"></select>
+        </div>
+
+        <div class="field" id="openaiKeyField" style="display:none;">
+          <label for="openaiKeyInput" data-i18n="openaiKeyLabel">مفتاح OpenAI API Key (اختياري)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="openaiKeyInput" placeholder="sk-..." style="direction:ltr;" />
+            <button class="btn btn-sm" type="button" onclick="saveOpenAiKey()" data-i18n="saveKeyBtn">حفظ</button>
+          </div>
+          <small id="openaiStatusNote" style="color:var(--muted); font-size:0.78rem; display:block; margin-top:5px;"></small>
+        </div>
+
+        <div class="field">
+          <label for="regionInput" data-i18n="regionLabel">المنطقة / الدولة الافتراضية</label>
+          <input type="text" id="regionInput" value="الشرق الأوسط والخليج" />
+        </div>
+
+        <div class="field">
+          <label for="reportLangSelect" data-i18n="reportLangLabel">لغة الردود والتقارير</label>
+          <select id="reportLangSelect">
+            <option value="auto">تلقائي (بنفس لغة كتابتك)</option>
+            <option value="Arabic">العربية</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+
+        <div class="field" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="fastModeCheck" checked />
+            <span data-i18n="fastLabel">الوضع السريع</span>
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="qaModeCheck" checked />
+            <span data-i18n="qaLabel">فحص الجودة التلقائي</span>
+          </label>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:18px;">
+          <button class="btn btn-sm" style="color:#fca5a5;" onclick="clearMemory()" data-i18n="clearMemBtn">🗑️ مسح الذاكرة المحلية</button>
+          <button class="btn btn-primary" onclick="savePreferences()" data-i18n="doneBtn">حفظ وإغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const PREFS_KEY = "ai_business_advisor_prefs_v1";
+    let uiLang = "ar";
+    let tasksMeta = [];
+    let ollamaModels = [];
+    let openaiModels = ["openai/gpt-4o-mini", "openai/gpt-4o", "openai/gpt-4.1-mini", "openai/gpt-4.1"];
+    let openaiConfigured = false;
+    let resolvedDefaultModel = "auto";
+    let activeConversationId = null;
+    let activeRunId = null;
+    let activeRunFiles = [];
+    let activeEventSource = null;
+    let modalReportRaw = "";
+    let modalReportName = "report.md";
+
+    const I18N = {
+      ar: {
+        appTitle: "مستشار الأعمال الذكي",
+        appSub: "شات بوت متخصص + ذاكرة محلية",
+        newChatBtn: "➕ محادثة / تحليل جديد",
+        memoryTitle: "🧠 ذاكرة المعاملات السابقة (محفوظة على جهازك)",
+        settingsBtn: "⚙️ الإعدادات / OpenAI",
+        headerDefault: "محادثة جديدة — مستشار السوق والأعمال",
+        viewReportsBtn: "📊 عرض التقارير",
+        composerHint: "🧠 يتذكر جميع معاملاتك ومشاريعك السابقة المحفوظة على هذا الجهاز",
+        deepAnalyzeBtn: "📊 تحليل شامل (6 خبراء)",
+        sendChatBtn: "💬 إرسال",
+        copyBtn: "📋 نسخ",
+        downloadBtn: "⬇️ تحميل",
+        settingsTitle: "⚙️ إعدادات المستشار والذكاء الاصطناعي",
+        providerLabel: "مزود الذكاء الاصطناعي",
+        modelLabel: "النموذج",
+        openaiKeyLabel: "مفتاح OpenAI API Key (اختياري)",
+        saveKeyBtn: "حفظ",
+        regionLabel: "المنطقة / الدولة الافتراضية",
+        reportLangLabel: "لغة الردود والتقارير",
+        fastLabel: "الوضع السريع",
+        qaLabel: "فحص الجودة التلقائي",
+        clearMemBtn: "🗑️ مسح الذاكرة المحلية",
+        doneBtn: "حفظ وإغلاق",
+        langBtn: "English",
+      },
+      en: {
+        appTitle: "AI Business Advisor",
+        appSub: "Dedicated Chatbot + Local Memory",
+        newChatBtn: "➕ New Chat / Analysis",
+        memoryTitle: "🧠 Saved Local Memory (This Device)",
+        settingsBtn: "⚙️ Settings / OpenAI",
+        headerDefault: "New Conversation — Business & Market Advisor",
+        viewReportsBtn: "📊 View Reports",
+        composerHint: "🧠 Remembers all your previous analyses and conversations on this device",
+        deepAnalyzeBtn: "📊 Full Analysis (6 Experts)",
+        sendChatBtn: "💬 Send",
+        copyBtn: "📋 Copy",
+        downloadBtn: "⬇️ Download",
+        settingsTitle: "⚙️ AI Advisor Settings",
+        providerLabel: "AI Provider",
+        modelLabel: "Model",
+        openaiKeyLabel: "OpenAI API Key (Optional)",
+        saveKeyBtn: "Save",
+        regionLabel: "Default Region / Country",
+        reportLangLabel: "Response & Report Language",
+        fastLabel: "Fast Mode",
+        qaLabel: "Auto Quality Assurance",
+        clearMemBtn: "🗑️ Clear Local Memory",
+        doneBtn: "Save & Close",
+        langBtn: "العربية",
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderMarkdownTables(text) {
+      const lines = text.split("\n");
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        if (
+          i + 1 < lines.length &&
+          lines[i].includes("|") &&
+          /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
+        ) {
+          const splitRow = (row) =>
+            row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+          const headers = splitRow(lines[i]);
+          let tableHtml = "<table><thead><tr>" +
+            headers.map(h => `<th>${h}</th>`).join("") +
+            "</tr></thead><tbody>";
+          i += 2;
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+            const cells = splitRow(lines[i]);
+            tableHtml += "<tr>" + cells.map(c => `<td>${c}</td>`).join("") + "</tr>";
+            i += 1;
+          }
+          tableHtml += "</tbody></table>";
+          out.push(tableHtml);
+        } else {
+          out.push(lines[i]);
+          i += 1;
+        }
+      }
+      return out.join("\n");
+    }
+
+    function renderMarkdown(md) {
+      let html = escapeHtml(md || "");
+      // Hide programming/JSON code blocks so the chatbot stays clean and code-free
+      html = html.replace(/```(?:python|py|json|javascript|js|sql|bash|sh)[\s\S]*?```/gi, "");
+      html = html.replace(/```[\s\S]*?```/g, (m) => m.replace(/```/g, ""));
+      html = renderMarkdownTables(html);
+      html = html.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+      html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+      html = html.replace(/^\s*[-*] (.*)$/gm, "<li>$1</li>");
+      html = html.replace(/\n\n/g, "<br><br>");
+      html = html.replace(/\n/g, "<br>");
+      return html;
+    }
+
+    function loadPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+        if (saved.uiLang && saved.uiLang !== uiLang) toggleUiLang(false);
+        if (saved.region) document.getElementById("regionInput").value = saved.region;
+        if (saved.reportLang) document.getElementById("reportLangSelect").value = saved.reportLang;
+        if (typeof saved.fast === "boolean") document.getElementById("fastModeCheck").checked = saved.fast;
+        if (typeof saved.qa === "boolean") document.getElementById("qaModeCheck").checked = saved.qa;
+        if (saved.provider) document.getElementById("providerSelect").value = saved.provider;
+        return saved;
+      } catch {
+        return {};
+      }
+    }
+
+    function savePreferences() {
+      const prefs = {
+        uiLang,
+        provider: document.getElementById("providerSelect").value,
+        model: document.getElementById("modelSelect").value,
+        region: document.getElementById("regionInput").value.trim(),
+        reportLang: document.getElementById("reportLangSelect").value,
+        fast: document.getElementById("fastModeCheck").checked,
+        qa: document.getElementById("qaModeCheck").checked,
+      };
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      closeModal("settingsModal");
+      showToast(uiLang === "ar" ? "تم حفظ الإعدادات على هذا الجهاز" : "Settings saved on this device");
+    }
+
+    function toggleUiLang(persist = true) {
+      uiLang = uiLang === "ar" ? "en" : "ar";
+      document.documentElement.lang = uiLang;
+      document.documentElement.dir = uiLang === "ar" ? "rtl" : "ltr";
+      const d = I18N[uiLang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (d[k]) el.textContent = d[k];
+      });
+      document.getElementById("langBtn").textContent = d.langBtn;
+      document.getElementById("historySearch").placeholder =
+        uiLang === "ar" ? "🔍 ابحث في المعاملات السابقة..." : "🔍 Search past memory...";
+      document.getElementById("chatInput").placeholder =
+        uiLang === "ar"
+          ? "اكتب فكرة مشروعك أو سؤالك بلغتك العادية... (مثال: أريد دراسة سوق متجر عطور في السعودية)"
+          : "Describe your business idea or ask a question in plain language...";
+      if (!activeConversationId) renderWelcome();
+      if (persist) savePreferences();
+    }
+
+    function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function onProviderChange() {
+      const provider = document.getElementById("providerSelect").value;
+      const sel = document.getElementById("modelSelect");
+      const keyField = document.getElementById("openaiKeyField");
+      const note = document.getElementById("openaiStatusNote");
+
+      if (provider === "openai") {
+        keyField.style.display = "block";
+        sel.innerHTML = openaiModels.map(m => `<option value="${m}">${m}</option>`).join("");
+        note.textContent = openaiConfigured
+          ? (uiLang === "ar" ? "✅ مفتاح OpenAI محفوظ مسبقاً على جهازك." : "✅ OpenAI key already saved locally.")
+          : (uiLang === "ar" ? "أدخل مفتاح OpenAI (sk-...) للاستخدام المؤقت أو احفظه محلياً." : "Enter your OpenAI key (sk-...) or save it locally.");
+      } else {
+        keyField.style.display = "none";
+        sel.innerHTML = `<option value="auto">${uiLang === "ar" ? "تلقائي" : "Auto"} (${resolvedDefaultModel})</option>` +
+          ollamaModels.map(m => `<option value="ollama/${m}">ollama/${m}</option>`).join("");
+      }
+    }
+
+    async function saveOpenAiKey() {
+      const key = document.getElementById("openaiKeyInput").value.trim();
+      if (!key) return showToast(uiLang === "ar" ? "أدخل المفتاح أولاً" : "Enter API key first");
+      const res = await fetch("/api/settings/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: key }),
+      });
+      if (res.ok) {
+        openaiConfigured = true;
+        document.getElementById("openaiKeyInput").value = "";
+        onProviderChange();
+        showToast(uiLang === "ar" ? "تم حفظ مفتاح OpenAI محلياً بنجاح" : "OpenAI key saved locally");
+      }
+    }
+
+    function getActiveSettings() {
+      return {
+        provider: document.getElementById("providerSelect").value,
+        model: document.getElementById("modelSelect").value,
+        openai_api_key: document.getElementById("openaiKeyInput").value.trim(),
+        region: document.getElementById("regionInput").value.trim() || "Global",
+        language: document.getElementById("reportLangSelect").value,
+        fast: document.getElementById("fastModeCheck").checked,
+        qa_enabled: document.getElementById("qaModeCheck").checked,
+      };
+    }
+
+    async function loadStatus() {
+      const prefs = loadPrefs();
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        tasksMeta = data.tasks || [];
+        ollamaModels = data.env.ollama_models || [];
+        openaiModels = data.env.openai_models || openaiModels;
+        openaiConfigured = Boolean(data.env.openai_configured);
+        resolvedDefaultModel = data.env.resolved_model || "auto";
+
+        const dot = document.getElementById("envDot");
+        const txt = document.getElementById("envText");
+        if (data.env.crewai_installed && data.env.llm_ready) {
+          dot.className = "dot ok";
+          txt.textContent = `${data.env.resolved_model}`;
+        } else {
+          dot.className = "dot err";
+          txt.textContent = uiLang === "ar" ? "تحقق من الإعدادات" : "Check settings";
+        }
+
+        if (!prefs.provider && resolvedDefaultModel.startsWith("openai/")) {
+          document.getElementById("providerSelect").value = "openai";
+        }
+        onProviderChange();
+        if (prefs.model) {
+          const sel = document.getElementById("modelSelect");
+          if ([...sel.options].some(o => o.value === prefs.model)) sel.value = prefs.model;
+        }
+      } catch {
+        document.getElementById("envDot").className = "dot err";
+        document.getElementById("envText").textContent = "Offline";
+      }
+    }
+
+    /* ---------------- LOCAL MEMORY SIDEBAR ---------------- */
+    async function loadConversations() {
+      const q = document.getElementById("historySearch").value.trim();
+      const res = await fetch(`/api/conversations?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const list = document.getElementById("historyList");
+      const items = data.conversations || [];
+
+      if (!items.length) {
+        list.innerHTML = `<div style="color:var(--muted); font-size:0.82rem; padding:12px 6px;">${
+          uiLang === "ar" ? "لا توجد محادثات سابقة بعد — ابدأ الآن!" : "No saved conversations yet."
+        }</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(c => {
+        const active = c.id === activeConversationId ? "active" : "";
+        const reportsBadge = c.files && c.files.length ? ` • 📊 ${c.files.length}` : "";
+        return `
+          <div class="history-item ${active}" data-action="open-conv" data-conv-id="${escapeHtml(c.id)}">
+            <div style="min-width:0; flex:1;">
+              <div class="history-title">${escapeHtml(c.title)}</div>
+              <div class="history-meta">${c.message_count || 0} ${uiLang === "ar" ? "رسائل" : "msgs"}${reportsBadge}</div>
+            </div>
+            <button class="del-btn" title="حذف" aria-label="حذف" data-action="delete-conv" data-conv-id="${escapeHtml(c.id)}">🗑️</button>
+          </div>`;
+      }).join("");
+    }
+
+    async function deleteConversation(ev, convId) {
+      ev.stopPropagation();
+      await fetch(`/api/conversations/${encodeURIComponent(convId)}`, { method: "DELETE" });
+      if (activeConversationId === convId) newConversation();
+      loadConversations();
+    }
+
+    async function clearMemory() {
+      if (!confirm(uiLang === "ar" ? "هل تريد مسح جميع المحادثات المحفوظة في الذاكرة المحلية؟" : "Clear all saved local conversations?")) return;
+      await fetch("/api/conversations", { method: "DELETE" });
+      newConversation();
+      loadConversations();
+      closeModal("settingsModal");
+      showToast(uiLang === "ar" ? "تم مسح الذاكرة المحلية" : "Local memory cleared");
+    }
+
+    function newConversation() {
+      if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+      activeConversationId = null;
+      activeRunId = null;
+      activeRunFiles = [];
+      document.getElementById("headerTitle").textContent = I18N[uiLang].headerDefault;
+      document.getElementById("headerReportsBtn").style.display = "none";
+      renderWelcome();
+      loadConversations();
+    }
+
+    async function openConversation(convId) {
+      if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
+      const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}`);
+      if (!res.ok) return;
+      const conv = await res.json();
+      activeConversationId = conv.id;
+      activeRunId = conv.run_id || null;
+      activeRunFiles = conv.files || [];
+
+      document.getElementById("headerTitle").textContent = conv.title;
+      document.getElementById("headerReportsBtn").style.display = activeRunFiles.length ? "inline-flex" : "none";
+      document.getElementById("sidebar").classList.remove("mobile-open");
+
+      const inner = document.getElementById("messagesInner");
+      inner.innerHTML = "";
+      (conv.messages || []).forEach(m => {
+        const filesForMsg = m.run_id && m.run_id === activeRunId ? activeRunFiles : [];
+        appendMessage(m.role, m.content, m.run_id, filesForMsg);
+      });
+      scrollToBottom();
+      loadConversations();
+    }
+
+    /* ---------------- RENDERING MESSAGES & WELCOME ---------------- */
+    function renderWelcome() {
+      const inner = document.getElementById("messagesInner");
+      const isAr = uiLang === "ar";
+      const starters = isAr ? [
+        { t: "متجر إلكتروني للعطور في السعودية", d: "تحليل السوق، المنافسين، وخطة الأرباح", mode: "analyze" },
+        { t: "وكالات التسويق الرقمي في أمريكا الشمالية", d: "دراسة شاملة من 6 خبراء وتقارير جاهزة", mode: "analyze" },
+        { t: "منصة لإدارة المطاعم والمقاهي في الخليج", d: "استراتيجية دخول السوق ونموذج التسعير", mode: "analyze" },
+        { t: "لخّص لي آخر تحليل قمنا به في الذاكرة واقترح 3 خطوات عملية", d: "محادثة سريعة تعتمد على ذاكرة معاملاتك السابقة", mode: "chat" },
+      ] : [
+        { t: "Digital Marketing Agencies in North America", d: "Full 6-expert market & financial analysis", mode: "analyze" },
+        { t: "B2B SaaS platform for restaurant management", d: "Go-to-market, pricing, and sales playbook", mode: "analyze" },
+        { t: "Luxury perfume e-commerce brand in the Gulf", d: "Competitors, marketing channels, and ROI", mode: "analyze" },
+        { t: "Summarize my previous analyses from memory and suggest next steps", d: "Quick memory-aware advisor chat", mode: "chat" },
+      ];
+
+      inner.innerHTML = `
+        <div class="welcome">
+          <div class="welcome-badge">✦ ${isAr ? "مجاني بالكامل • بذاكرة محلية محفوظة" : "100% Free Local Mode • Persistent Memory"}</div>
+          <h2>${isAr ? "أهلاً بك! كيف أساعدك اليوم في مشروعك؟" : "Welcome! What business idea shall we analyze today?"}</h2>
+          <p>${isAr
+            ? "اكتب سؤالك أو فكرة مشروعك بلغتك العادية — سيجيبك المستشار فوراً بالاعتماد على ذاكرة معاملاتك السابقة، أو يشغّل فريق الخبراء الستة لإعداد دراسة متكاملة."
+            : "Type naturally in plain language — chat immediately with local memory of past projects, or run the 6-expert team for a complete strategy package."
+          }</p>
+          <div class="starter-grid">
+            ${starters.map(s => `
+              <div class="starter-card" tabindex="0" role="button" data-action="use-starter" data-prompt="${escapeHtml(s.t)}" data-mode="${escapeHtml(s.mode)}">
+                <strong>${escapeHtml(s.t)}</strong>
+                <span>${escapeHtml(s.d)}</span>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    function useStarter(text, mode) {
+      document.getElementById("chatInput").value = text;
+      if (mode === "analyze") sendFullAnalysis();
+      else sendQuickChat();
+    }
+
+    function appendMessage(role, content, runId = "", files = []) {
+      const inner = document.getElementById("messagesInner");
+      const welcome = inner.querySelector(".welcome");
+      if (welcome) welcome.remove();
+
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+      const avatarTxt = role === "user" ? (uiLang === "ar" ? "أنت" : "You") : "✦";
+
+      let resultsHtml = "";
+      if (role === "assistant" && runId && files && files.length) {
+        resultsHtml = buildResultsStripHtml(runId, files);
+      }
+
+      row.innerHTML = `
+        <div class="avatar">${avatarTxt}</div>
+        <div class="bubble">
+          <div class="bubble-body">${role === "user" ? escapeHtml(content).replace(/\n/g, "<br>") : renderMarkdown(content)}</div>
+          ${resultsHtml}
+        </div>`;
+      inner.appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function buildResultsStripHtml(runId, files) {
+      const title = uiLang === "ar" ? "📊 النتائج والتقارير الجاهزة (انقر للقراءة):" : "📊 Generated Strategy Reports (Click to read):";
+      const btns = files.map(f => {
+        const label = uiLang === "ar" ? (f.ar || f.name) : (f.en || f.name);
+        return `<button class="report-card-btn" data-action="open-report" data-run-id="${escapeHtml(runId)}" data-file-name="${escapeHtml(f.name)}">📄 ${escapeHtml(label)}</button>`;
+      }).join("");
+      return `<div class="results-strip"><div class="results-strip-title">${title}</div><div class="report-cards">${btns}</div></div>`;
+    }
+
+    function scrollToBottom() {
+      const wrap = document.getElementById("messagesWrap");
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function setBusy(busy) {
+      document.getElementById("sendChatBtn").disabled = busy;
+      document.getElementById("deepAnalyzeBtn").disabled = busy;
+    }
+
+    /* ---------------- QUICK CHAT WITH LOCAL MEMORY ---------------- */
+    async function sendQuickChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const settings = getActiveSettings();
+      if (settings.provider === "openai" && !settings.openai_api_key && !openaiConfigured) {
+        openSettings();
+        return showToast(uiLang === "ar" ? "أدخل مفتاح OpenAI في الإعدادات أو اختر Ollama المجاني" : "Set your OpenAI key in Settings or switch to Ollama");
+      }
+
+      input.value = "";
+      appendMessage("user", text);
+      const typingRow = appendMessage("assistant", uiLang === "ar" ? "جاري التفكير ومراجعة ذاكرة معاملاتك..." : "Thinking with your local memory...");
+      setBusy(true);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conversation_id: activeConversationId || "",
+            message: text,
+            ...settings,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          typingRow.querySelector(".bubble-body").innerHTML = escapeHtml(data.error || "Error");
+          return;
+        }
+        activeConversationId = data.conversation_id;
+        if (data.conversation && data.conversation.title) {
+          document.getElementById("headerTitle").textContent = data.conversation.title;
+        }
+        typingRow.querySelector(".bubble-body").innerHTML = renderMarkdown(data.reply);
+        loadConversations();
+        scrollToBottom();
+      } catch (e) {
+        typingRow.querySelector(".bubble-body").innerHTML = escapeHtml(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    /* ---------------- FULL 6-EXPERT STRATEGY ANALYSIS ---------------- */
+    async function sendFullAnalysis() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return showToast(uiLang === "ar" ? "اكتب فكرة المشروع أو السوق أولاً" : "Describe your project or market first");
+
+      const settings = getActiveSettings();
+      if (settings.provider === "openai" && !settings.openai_api_key && !openaiConfigured) {
+        openSettings();
+        return showToast(uiLang === "ar" ? "أدخل مفتاح OpenAI في الإعدادات أو اختر Ollama المجاني" : "Set your OpenAI key in Settings or switch to Ollama");
+      }
+
+      input.value = "";
+      appendMessage("user", text);
+
+      const botRow = appendMessage("assistant", "");
+      const bubble = botRow.querySelector(".bubble");
+      bubble.innerHTML = `
+        <div style="font-weight:700; color:#a7f3d0; margin-bottom:6px;" class="analysis-status">
+          ${uiLang === "ar" ? "🚀 جاري تشغيل فريق الخبراء الستة..." : "🚀 Starting the 6-expert analysis team..."}
+        </div>
+        <div class="steps-bar"></div>
+        <div class="bubble-body" style="max-height:360px; overflow-y:auto;"></div>
+        <div class="live-results"></div>`;
+
+      const statusEl = bubble.querySelector(".analysis-status");
+      const stepsEl = bubble.querySelector(".steps-bar");
+      const bodyEl = bubble.querySelector(".bubble-body");
+      const resultsEl = bubble.querySelector(".live-results");
+
+      const renderStepPills = (idx, done = false) => {
+        stepsEl.innerHTML = tasksMeta.map((t, i) => {
+          const n = i + 1;
+          let cls = "step-pill";
+          if (done || idx > n) cls += " done";
+          else if (idx === n) cls += " active";
+          return `<div class="${cls}">${escapeHtml(uiLang === "ar" ? t.ar : t.en)}</div>`;
+        }).join("");
+      };
+      renderStepPills(1);
+      setBusy(true);
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conversation_id: activeConversationId || "",
+            prompt: text,
+            ...settings,
+          }),
+        });
+        const job = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = "❌ " + (job.error || "Failed");
+          setBusy(false);
+          return;
+        }
+
+        activeConversationId = job.conversation_id;
+        document.getElementById("headerTitle").textContent = text.slice(0, 70);
+        loadConversations();
+
+        let accumulated = "";
+        if (activeEventSource) activeEventSource.close();
+        activeEventSource = new EventSource(`/api/jobs/${job.job_id}/stream`);
+
+        activeEventSource.onmessage = (evt) => {
+          const d = JSON.parse(evt.data);
+          const step = d.current_step_index || 1;
+          renderStepPills(step, d.status === "completed");
+          statusEl.textContent = uiLang === "ar"
+            ? `⏳ يعمل الآن: المرحلة ${step} من ${d.total_steps}...`
+            : `⏳ Working: Step ${step} of ${d.total_steps}...`;
+
+          if (d.delta) {
+            accumulated += d.delta;
+            bodyEl.innerHTML = renderMarkdown(accumulated);
+            bodyEl.scrollTop = bodyEl.scrollHeight;
+          }
+          if (d.run_id && d.files && d.files.length) {
+            activeRunId = d.run_id;
+            activeRunFiles = d.files;
+            resultsEl.innerHTML = buildResultsStripHtml(d.run_id, d.files);
+            document.getElementById("headerReportsBtn").style.display = "inline-flex";
+          }
+          scrollToBottom();
+        };
+
+        activeEventSource.addEventListener("done", (evt) => {
+          const finalJob = JSON.parse(evt.data);
+          activeEventSource.close();
+          activeEventSource = null;
+          setBusy(false);
+
+          if (finalJob.status === "completed") {
+            renderStepPills(6, true);
+            statusEl.textContent = uiLang === "ar"
+              ? `✅ اكتمل التحليل الشامل في ${finalJob.elapsed_seconds} ثانية وحُفظ في ذاكرة جهازك`
+              : `✅ Complete in ${finalJob.elapsed_seconds}s and saved to local memory`;
+            if (finalJob.run_id && finalJob.files && finalJob.files.length) {
+              activeRunId = finalJob.run_id;
+              activeRunFiles = finalJob.files;
+              resultsEl.innerHTML = buildResultsStripHtml(finalJob.run_id, finalJob.files);
+              document.getElementById("headerReportsBtn").style.display = "inline-flex";
+            }
+            loadConversations();
+          } else {
+            statusEl.textContent = "❌ " + (finalJob.error || "Analysis failed");
+          }
+        });
+      } catch (e) {
+        statusEl.textContent = "❌ " + e.message;
+        setBusy(false);
+      }
+    }
+
+    /* ---------------- REPORT READER ---------------- */
+    function openFirstReport() {
+      if (activeRunId && activeRunFiles.length) {
+        openReport(activeRunId, activeRunFiles[0].name);
+      }
+    }
+
+    async function openReport(runId, filename) {
+      const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/file?name=${encodeURIComponent(filename)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      modalReportRaw = data.content || "";
+      modalReportName = data.name || filename;
+      document.getElementById("reportModalTitle").textContent =
+        uiLang === "ar" ? (data.title_ar || filename) : (data.title_en || filename);
+      document.getElementById("reportModalBody").innerHTML = renderMarkdown(modalReportRaw);
+      document.getElementById("reportModal").classList.add("open");
+    }
+
+    function copyModalReport() {
+      navigator.clipboard.writeText(modalReportRaw);
+      showToast(uiLang === "ar" ? "تم نسخ التقرير" : "Report copied");
+    }
+
+    function downloadModalReport() {
+      const blob = new Blob([modalReportRaw], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = modalReportName;
+      a.click();
+    }
+
+    // Enter sends quick chat; Shift+Enter adds new line
+    document.getElementById("chatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendQuickChat();
+      }
+    });
+
+    // Safe event delegation (eliminates inline onclick XSS vectors)
+    document.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-action='delete-conv']");
+      if (delBtn) {
+        deleteConversation(e, delBtn.getAttribute("data-conv-id"));
+        return;
+      }
+      const openConv = e.target.closest("[data-action='open-conv']");
+      if (openConv) {
+        openConversation(openConv.getAttribute("data-conv-id"));
+        return;
+      }
+      const starter = e.target.closest("[data-action='use-starter']");
+      if (starter) {
+        useStarter(starter.getAttribute("data-prompt"), starter.getAttribute("data-mode"));
+        return;
+      }
+      const repBtn = e.target.closest("[data-action='open-report']");
+      if (repBtn) {
+        openReport(repBtn.getAttribute("data-run-id"), repBtn.getAttribute("data-file-name"));
+      }
+    });
+
+    // Escape closes any open dialog for keyboard accessibility
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal("reportModal");
+        closeModal("settingsModal");
+      }
+    });
+
+    renderWelcome();
+    loadStatus();
+    loadConversations();
+  </script>
+</body>
+</html>

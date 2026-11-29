@@ -1,19 +1,11 @@
-from crewai.tools import BaseTool
-from typing import Type
-from pydantic import BaseModel, Field
+"""Re-export custom tools for backward compatibility."""
 
+from .financial_calculator_tool import FinancialModelCalculatorTool
+from .web_scraper_tool import SafeWebScraperTool
+from .web_search_tool import FreeWebSearchTool
 
-class MyCustomToolInput(BaseModel):
-    """Input schema for MyCustomTool."""
-    argument: str = Field(..., description="Description of the argument.")
-
-class MyCustomTool(BaseTool):
-    name: str = "Name of my tool"
-    description: str = (
-        "Clear description for what this tool is useful for, your agent will need this information to use it."
-    )
-    args_schema: Type[BaseModel] = MyCustomToolInput
-
-    def _run(self, argument: str) -> str:
-        # Implementation goes here
-        return "this is an example of a tool output, ignore it and move along."
+__all__ = [
+    "FreeWebSearchTool",
+    "SafeWebScraperTool",
+    "FinancialModelCalculatorTool",
+]
