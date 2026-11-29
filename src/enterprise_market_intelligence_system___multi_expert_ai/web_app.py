@@ -346,15 +346,19 @@ def call_chat_llm(
     messages: List[Dict[str, str]],
 ) -> str:
     """Send a memory-aware conversational request to the active LLM (Ollama/OpenAI/Groq/Gemini)."""
-    from .serverless_engine import call_lightweight_chat_llm
+    from .serverless_engine import LLMAPIError, call_lightweight_chat_llm
 
-    try:
-        return call_lightweight_chat_llm(cfg, messages, stream=False)
-    except Exception:
-        # Fallback to CrewAI LLM wrapper for non-OpenAI-compatible providers (e.g. Anthropic)
+    resolved = resolve_model_spec(cfg.llm)["model"]
+    if resolved.startswith("anthropic/"):
         llm = build_crewai_llm(cfg.llm)
         response = llm.call(messages)
         return str(response or "").strip()
+
+    try:
+        return call_lightweight_chat_llm(cfg, messages, stream=False)
+    except LLMAPIError:
+        # Never mask real upstream API errors (401/429/timeout) with a CrewAI import error
+        raise
 
 
 def _run_job_worker(
@@ -534,22 +538,16 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
             return JSONResponse({"error": env_status["llm_note"]}, status_code=400)
 
         conv_id = str(payload.get("conversation_id") or "").strip()
-        if not conv_id or not memory.get_conversation(conv_id):
-            conv = memory.create_conversation(
-                title=user_msg[:70],
-                market=user_msg[:100],
-                model=resolved_model,
-            )
-            conv_id = conv["id"]
-
-        memory.add_message(conv_id, "user", user_msg, msg_type="chat")
+        existing_conv = memory.get_conversation(conv_id) if conv_id else None
+        is_new_conv = existing_conv is None
 
         out_lang = detect_output_language(
             str(payload.get("language") or cfg.defaults.language), user_msg
         )
-        memory_context = memory.build_memory_context(conv_id, _outputs_base())
-        conv_data = memory.get_conversation(conv_id) or {"messages": []}
-        history = conv_data.get("messages", [])[-12:]
+        memory_context = memory.build_memory_context(
+            conv_id if existing_conv else "", _outputs_base()
+        )
+        history = (existing_conv.get("messages", [])[-11:] if existing_conv else [])
 
         system_prompt = (
             "You are a dedicated, friendly AI Business Strategy & Market Intelligence Advisor. "
@@ -564,12 +562,27 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
         for m in history:
             role = "assistant" if m["role"] == "assistant" else "user"
             llm_messages.append({"role": role, "content": m["content"][:3000]})
+        llm_messages.append({"role": "user", "content": user_msg[:3000]})
+
+        # Call LLM BEFORE writing to SQLite so failed calls NEVER create ghost conversations!
+        from .serverless_engine import LLMAPIError
 
         try:
             reply = await asyncio.to_thread(call_chat_llm, cfg, llm_messages)
+        except LLMAPIError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=exc.status_code)
         except Exception as exc:
-            return JSONResponse({"error": str(exc)}, status_code=500)
+            return JSONResponse({"error": str(exc)}, status_code=502)
 
+        if is_new_conv:
+            conv = memory.create_conversation(
+                title=user_msg[:70],
+                market=user_msg[:100],
+                model=resolved_model,
+            )
+            conv_id = conv["id"]
+
+        memory.add_message(conv_id, "user", user_msg, msg_type="chat")
         memory.add_message(conv_id, "assistant", reply, msg_type="chat")
         memory.update_conversation(conv_id, model=resolved_model, summary=reply[:400])
         updated = memory.get_conversation(conv_id) or {}

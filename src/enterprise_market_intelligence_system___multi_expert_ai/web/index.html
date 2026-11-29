@@ -539,6 +539,19 @@
       z-index: 60;
     }
 
+    .mobile-close-btn {
+      display: none;
+    }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(2px);
+      z-index: 24;
+    }
+    .sidebar-backdrop.open { display: block; }
+
     @media (max-width: 780px) {
       .sidebar { display: none; }
       .sidebar.mobile-open {
@@ -547,21 +560,28 @@
         inset-block: 0;
         inset-inline-start: 0;
         width: 285px;
+        z-index: 25;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
       }
+      .mobile-close-btn { display: inline-flex; }
       .bubble { max-width: 92%; }
     }
   </style>
 </head>
 <body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
   <div class="app-shell">
     <!-- SIDEBAR: LOCAL MEMORY OF PAST CONVERSATIONS & ANALYSES -->
     <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-logo">✦</div>
-        <div>
-          <h1 data-i18n="appTitle">مستشار الأعمال الذكي</h1>
-          <small data-i18n="appSub">شات بوت متخصص + ذاكرة محلية</small>
+      <div class="brand" style="justify-content:space-between;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="brand-logo">✦</div>
+          <div>
+            <h1 data-i18n="appTitle">مستشار الأعمال الذكي</h1>
+            <small data-i18n="appSub">شات بوت متخصص + ذاكرة محلية</small>
+          </div>
         </div>
+        <button class="btn btn-sm mobile-close-btn" id="mobileCloseSidebar" aria-label="إغلاق القائمة" onclick="closeMobileSidebar()">✕</button>
       </div>
 
       <button class="btn btn-primary" onclick="newConversation()" data-i18n="newChatBtn">➕ محادثة / تحليل جديد</button>
@@ -590,7 +610,7 @@
     <main class="main" aria-label="محادثة مستشار الأعمال والنتائج">
       <header class="chat-header">
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <button class="btn btn-sm" aria-label="فتح القائمة الجانبية" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')" style="padding:6px 9px;">☰</button>
+          <button class="btn btn-sm" id="mobileMenuBtn" aria-label="فتح القائمة الجانبية" onclick="toggleMobileSidebar()" style="padding:6px 9px;">☰</button>
           <div class="chat-header-title" id="headerTitle" data-i18n="headerDefault">محادثة جديدة — مستشار السوق والأعمال</div>
         </div>
         <div class="header-badges">
@@ -606,10 +626,10 @@
       <!-- Server-only OpenAI key banner (never shown when running locally with Ollama) -->
       <div id="serverKeyBanner" style="display:none; padding:10px 20px; background:rgba(245,158,11,0.12); border-top:1px solid rgba(245,158,11,0.35);">
         <div style="max-width:860px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.86rem;">
-          <span id="serverKeyBannerMsg" style="color:#fde68a;">⚡ لتشغيل المستشار على السيرفر، أدخل مفتاح OpenAI API الخاص بك (يُحفظ في جلستك فقط — أو حمّل الكود محلياً للعمل مجاناً عبر Ollama)</span>
+          <span id="serverKeyBannerMsg" data-i18n="serverKeyBannerMsg" style="color:#fde68a;">⚡ لتشغيل المستشار على السيرفر، أدخل مفتاح OpenAI API الخاص بك (يُحفظ في جلستك فقط — أو حمّل الكود محلياً للعمل مجاناً عبر Ollama)</span>
           <div style="display:flex; gap:8px; align-items:center; flex:1; max-width:360px;">
             <input type="password" id="bannerOpenAiKey" placeholder="sk-..." aria-label="OpenAI API Key" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:7px 10px; direction:ltr; font-size:0.86rem;" />
-            <button class="btn btn-primary btn-sm" type="button" onclick="activateServerOpenAiKey()">تفعيل</button>
+            <button class="btn btn-primary btn-sm" id="bannerActivateBtn" data-i18n="activateBtn" type="button" onclick="activateServerOpenAiKey()">تفعيل</button>
           </div>
         </div>
       </div>
@@ -751,6 +771,8 @@
         qaLabel: "فحص الجودة التلقائي",
         clearMemBtn: "🗑️ مسح الذاكرة المحلية",
         doneBtn: "حفظ وإغلاق",
+        serverKeyBannerMsg: "⚡ لتشغيل المستشار على السيرفر، أدخل مفتاح OpenAI API الخاص بك (يُحفظ في جلستك فقط — أو حمّل الكود محلياً للعمل مجاناً عبر Ollama)",
+        activateBtn: "تفعيل",
         langBtn: "English",
       },
       en: {
@@ -777,6 +799,8 @@
         qaLabel: "Auto Quality Assurance",
         clearMemBtn: "🗑️ Clear Local Memory",
         doneBtn: "Save & Close",
+        serverKeyBannerMsg: "⚡ To run on the cloud server, enter your OpenAI API key (stored in your browser session only — or run locally for free with Ollama)",
+        activateBtn: "Activate",
         langBtn: "العربية",
       }
     };
@@ -892,8 +916,30 @@
         uiLang === "ar"
           ? "اكتب فكرة مشروعك أو سؤالك بلغتك العادية... (مثال: أريد دراسة سوق متجر عطور في السعودية)"
           : "Describe your business idea or ask a question in plain language...";
+      document.getElementById("mobileMenuBtn").setAttribute(
+        "aria-label", uiLang === "ar" ? "فتح القائمة الجانبية" : "Open sidebar menu"
+      );
+      document.getElementById("mobileCloseSidebar").setAttribute(
+        "aria-label", uiLang === "ar" ? "إغلاق القائمة" : "Close sidebar menu"
+      );
+      onProviderChange();
+      updateServerBanner();
+      loadConversations();
       if (!activeConversationId) renderWelcome();
       if (persist) savePreferences();
+    }
+
+    function toggleMobileSidebar() {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      const opening = !sb.classList.contains("mobile-open");
+      sb.classList.toggle("mobile-open", opening);
+      bd.classList.toggle("open", opening);
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      document.getElementById("sidebarBackdrop").classList.remove("open");
     }
 
     function openSettings() { document.getElementById("settingsModal").classList.add("open"); }
@@ -1103,6 +1149,7 @@
       activeRunFiles = [];
       document.getElementById("headerTitle").textContent = I18N[uiLang].headerDefault;
       document.getElementById("headerReportsBtn").style.display = "none";
+      closeMobileSidebar();
       renderWelcome();
       loadConversations();
     }
@@ -1118,7 +1165,7 @@
 
       document.getElementById("headerTitle").textContent = conv.title;
       document.getElementById("headerReportsBtn").style.display = activeRunFiles.length ? "inline-flex" : "none";
-      document.getElementById("sidebar").classList.remove("mobile-open");
+      closeMobileSidebar();
 
       const inner = document.getElementById("messagesInner");
       inner.innerHTML = "";
@@ -1243,7 +1290,11 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          typingRow.querySelector(".bubble-body").innerHTML = escapeHtml(data.error || "Error");
+          typingRow.querySelector(".bubble-body").innerHTML = "❌ " + escapeHtml(data.error || "Error");
+          if (res.status === 401 && isServerless) {
+            setSessionOpenAiKey("");
+            updateServerBanner();
+          }
           return;
         }
         activeConversationId = data.conversation_id;
@@ -1314,7 +1365,12 @@
         });
         const job = await res.json();
         if (!res.ok) {
+          stepsEl.style.display = "none";
           statusEl.textContent = "❌ " + (job.error || "Failed");
+          if (res.status === 401 && isServerless) {
+            setSessionOpenAiKey("");
+            updateServerBanner();
+          }
           setBusy(false);
           return;
         }
@@ -1440,11 +1496,12 @@
       }
     });
 
-    // Escape closes any open dialog for keyboard accessibility
+    // Escape closes any open dialog or mobile drawer for keyboard accessibility
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeModal("reportModal");
         closeModal("settingsModal");
+        closeMobileSidebar();
       }
     });
 

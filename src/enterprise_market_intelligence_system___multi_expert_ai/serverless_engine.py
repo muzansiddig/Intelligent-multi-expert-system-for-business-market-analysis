@@ -35,6 +35,14 @@ from .tools.financial_calculator_tool import (
 from .tools.web_search_tool import FreeWebSearchTool
 
 
+class LLMAPIError(RuntimeError):
+    """Structured upstream LLM error carrying an accurate HTTP status code."""
+
+    def __init__(self, message: str, status_code: int = 502) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
 def _resolve_openai_compatible_endpoint(
     app_config: AppConfig,
 ) -> tuple[str, str, str]:
@@ -105,16 +113,43 @@ def call_lightweight_chat_llm(
         payload["max_tokens"] = app_config.llm.max_tokens
 
     timeout = min(max(app_config.llm.timeout, 15), 180)
-    resp = requests.post(
-        url, headers=headers, json=payload, timeout=timeout, stream=stream
-    )
+    try:
+        resp = requests.post(
+            url, headers=headers, json=payload, timeout=timeout, stream=stream
+        )
+    except requests.Timeout as exc:
+        raise LLMAPIError(
+            "انتهت مهلة الاتصال بمزود الذكاء الاصطناعي، حاول مرة أخرى. (LLM request timed out)",
+            status_code=504,
+        ) from exc
+    except requests.RequestException as exc:
+        raise LLMAPIError(
+            f"تعذر الاتصال بمزود الذكاء الاصطناعي: {exc}",
+            status_code=502,
+        ) from exc
+
     if resp.status_code >= 400:
         try:
             err_body = resp.json()
             err_msg = err_body.get("error", {}).get("message") or resp.text[:400]
         except Exception:
             err_msg = resp.text[:400]
-        raise RuntimeError(f"LLM API error ({resp.status_code}): {err_msg}")
+        if resp.status_code == 401:
+            raise LLMAPIError(
+                "مفتاح API غير صالح أو منتهي الصلاحية — تحقق من المفتاح وأعد المحاولة. "
+                f"(Invalid API key: {err_msg})",
+                status_code=401,
+            )
+        if resp.status_code == 429:
+            raise LLMAPIError(
+                f"تم تجاوز حد الاستخدام أو الرصيد لدى مزود الذكاء الاصطناعي. (Rate limit/quota: {err_msg})",
+                status_code=429,
+            )
+        mapped_status = resp.status_code if 400 <= resp.status_code < 500 else 502
+        raise LLMAPIError(
+            f"LLM API error ({resp.status_code}): {err_msg}",
+            status_code=mapped_status,
+        )
 
     if not stream:
         data = resp.json()
