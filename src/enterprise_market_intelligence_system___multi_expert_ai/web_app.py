@@ -33,6 +33,7 @@ from .config_loader import (
     check_environment,
     detect_output_language,
     find_project_root,
+    is_serverless_env,
     load_app_config,
     resolve_model_spec,
     save_env_key,
@@ -73,23 +74,33 @@ SECURITY_HEADERS = {
 ALLOWED_ORIGIN_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
-def is_allowed_origin(origin: Optional[str]) -> bool:
-    """Allow same-machine localhost origins and reject cross-site CSRF origins."""
+def is_allowed_origin(
+    origin: Optional[str], request_host: Optional[str] = None
+) -> bool:
+    """Allow same-origin requests (localhost or deployed host) and reject cross-site CSRF."""
     if not origin:
         return True
     parsed = urlparse(origin.strip())
     if parsed.scheme not in {"http", "https"}:
         return False
-    return (parsed.hostname or "").lower() in ALLOWED_ORIGIN_HOSTS
+    origin_host = (parsed.hostname or "").lower()
+    if origin_host in ALLOWED_ORIGIN_HOSTS:
+        return True
+    if request_host:
+        req_hostname = request_host.split(":", 1)[0].strip().lower()
+        if req_hostname and origin_host == req_hostname:
+            return True
+    return False
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Enforce localhost CSRF Origin protection and browser security headers."""
+    """Enforce same-origin CSRF protection and browser security headers."""
 
     async def dispatch(self, request: Request, call_next: Any) -> Any:
         if request.method in {"POST", "PUT", "DELETE", "PATCH"}:
             origin = request.headers.get("origin")
-            if not is_allowed_origin(origin):
+            host = request.headers.get("host")
+            if not is_allowed_origin(origin, request_host=host):
                 resp = JSONResponse(
                     {"error": "Cross-origin state-changing request blocked (CSRF protection)."},
                     status_code=403,
@@ -406,15 +417,18 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
     """Create the Starlette web application for the Chatbot + Results + Local Memory."""
     root = (project_root or find_project_root()).resolve()
     html_path = Path(__file__).resolve().parent / "web" / "index.html"
-    memory = LocalMemoryStore(root / "data" / "memory.db")
+    serverless = is_serverless_env()
+    writable_base = Path("/tmp/ai_business_advisor") if serverless else root
+    memory = LocalMemoryStore(writable_base / "data" / "memory.db")
 
     # Sync any previously generated outputs on this device into local memory
     initial_cfg = load_app_config(root / "config.yaml")
-    memory.sync_existing_output_runs((root / initial_cfg.execution.output_dir).resolve())
+    if not serverless:
+        memory.sync_existing_output_runs((root / initial_cfg.execution.output_dir).resolve())
 
     def _outputs_base() -> Path:
         cfg = load_app_config(root / "config.yaml")
-        return (root / cfg.execution.output_dir).resolve()
+        return (writable_base / cfg.execution.output_dir).resolve()
 
     async def index(_request: Request) -> HTMLResponse:
         return HTMLResponse(html_path.read_text(encoding="utf-8"))
@@ -570,7 +584,7 @@ def create_web_app(project_root: Optional[Path] = None) -> Starlette:
             return JSONResponse({"error": "Invalid JSON body."}, status_code=400)
 
         cfg = load_app_config(root / "config.yaml")
-        cfg.execution.output_dir = str(root / cfg.execution.output_dir)
+        cfg.execution.output_dir = str(_outputs_base())
         cfg.execution.stream = True
 
         resolved_model = _apply_llm_overrides(cfg, payload, root)

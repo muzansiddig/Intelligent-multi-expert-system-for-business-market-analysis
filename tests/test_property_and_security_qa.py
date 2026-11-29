@@ -117,13 +117,38 @@ def test_regression_d11_no_inline_onclick_xss_in_web_ui() -> None:
 
 
 def test_regression_d12_csrf_origin_validation() -> None:
-    """Regression D-12: Allow localhost origins, block external/malicious CSRF origins."""
+    """Regression D-12: Allow localhost & deployed same-origin hosts, block cross-site CSRF."""
     assert is_allowed_origin(None) is True
     assert is_allowed_origin("http://127.0.0.1:8000") is True
     assert is_allowed_origin("http://localhost:8000") is True
+    assert (
+        is_allowed_origin(
+            "https://my-ai-app.vercel.app", request_host="my-ai-app.vercel.app"
+        )
+        is True
+    )
+    assert (
+        is_allowed_origin(
+            "https://evil-attacker.com", request_host="my-ai-app.vercel.app"
+        )
+        is False
+    )
     assert is_allowed_origin("http://evil-attacker.com") is False
     assert is_allowed_origin("https://127.0.0.1.evil.com") is False
     assert is_allowed_origin("javascript:alert(1)") is False
+
+
+def test_vercel_root_main_exports_asgi_app() -> None:
+    """Vercel Python runtime requires top-level `app` variable in root main.py."""
+    import importlib.util
+
+    root = find_project_root()
+    spec = importlib.util.spec_from_file_location("vercel_root_main", root / "main.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert hasattr(mod, "app")
+    assert callable(mod.app)
 
 
 def test_regression_d13_sqlite_like_wildcards_escaped(tmp_path: Path) -> None:

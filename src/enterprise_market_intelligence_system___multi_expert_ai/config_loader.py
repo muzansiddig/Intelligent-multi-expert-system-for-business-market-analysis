@@ -21,6 +21,11 @@ except ImportError:  # pragma: no cover - optional fallback
 DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 DEFAULT_OLLAMA_MODEL = "llama3.2"
 
+
+def is_serverless_env() -> bool:
+    """Detect cloud serverless environments (e.g., Vercel, AWS Lambda) with read-only root FS."""
+    return bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
 PREFERRED_OLLAMA_PREFIXES = (
     "llama3.3",
     "llama3.2",
@@ -372,7 +377,7 @@ def resolve_model_spec(llm_config: LLMConfig) -> Dict[str, Any]:
             spec["max_tokens"] = llm_config.max_tokens
         return spec
 
-    installed_ollama = list_ollama_models(llm_config.base_url)
+    installed_ollama = [] if is_serverless_env() else list_ollama_models(llm_config.base_url)
     best_ollama = pick_best_ollama_model(installed_ollama)
     if best_ollama:
         spec = {
@@ -392,13 +397,16 @@ def resolve_model_spec(llm_config: LLMConfig) -> Dict[str, Any]:
         model_name = "gemini/gemini-2.0-flash"
         source = "env:GEMINI_API_KEY"
     elif os.getenv("OPENAI_API_KEY"):
-        model_name = os.getenv("OPENAI_MODEL_NAME", "openai/gpt-4o-mini")
+        model_name = os.getenv("OPENAI_MODEL_NAME", DEFAULT_OPENAI_MODEL)
         if "/" not in model_name:
             model_name = f"openai/{model_name}"
         source = "env:OPENAI_API_KEY"
     elif os.getenv("ANTHROPIC_API_KEY"):
         model_name = "anthropic/claude-sonnet-4-20250514"
         source = "env:ANTHROPIC_API_KEY"
+    elif is_serverless_env():
+        model_name = DEFAULT_OPENAI_MODEL
+        source = "serverless:openai"
     else:
         model_name = f"ollama/{DEFAULT_OLLAMA_MODEL}"
         source = "default:ollama"
@@ -511,9 +519,13 @@ def check_environment(app_config: AppConfig) -> Dict[str, Any]:
 
 
 def save_env_key(project_root: Path, key_name: str, value: str) -> Path:
-    """Safely create or update a key inside the local gitignored .env file."""
-    env_path = project_root / ".env"
+    """Safely create or update a key inside the local gitignored .env file (or runtime env on serverless)."""
     clean_val = value.strip().replace("\r", "").replace("\n", "")
+    os.environ[key_name] = clean_val
+    env_path = project_root / ".env"
+    if is_serverless_env():
+        return env_path
+
     lines: List[str] = []
     if env_path.exists():
         lines = env_path.read_text(encoding="utf-8").splitlines()
@@ -531,5 +543,4 @@ def save_env_key(project_root: Path, key_name: str, value: str) -> Path:
         new_lines.append(f"{prefix}{clean_val}")
 
     env_path.write_text("\n".join(new_lines).rstrip() + "\n", encoding="utf-8")
-    os.environ[key_name] = clean_val
     return env_path
