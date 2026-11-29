@@ -2,7 +2,8 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel)](https://intelligent-multi-expert-system-for.vercel.app/)
 [![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-44%20Passed-10B981?style=for-the-badge)](./tests)
+[![Tests](https://img.shields.io/badge/Tests-51%20Passed-10B981?style=for-the-badge)](./tests)
+[![Mutation Score](https://img.shields.io/badge/Mutation%20Kill-100%25-8B5CF6?style=for-the-badge)](#quality-assurance--testing-types)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](#license)
 
 **Transform any business idea or target market into a complete, consulting-grade strategy package — powered by 6 specialized AI experts, a dedicated Arabic/English Chatbot UI, persistent local memory, and mathematically verified financial modeling.**
@@ -135,21 +136,44 @@ uv run python main.py --market "SaaS Companies" --provider openai --model "opena
 
 ---
 
-## ✅ Quality Assurance & Verification Benchmarks
+## 🧰 Tech Stack & Technologies
 
-Run the full automated test suite:
+| Layer | Technologies Used |
+| :--- | :--- |
+| **AI & Multi-Agent Engine** | **CrewAI** (`1.14.4`, optional local `--extra crew`), Lightweight Streaming OpenAI-Compatible 6-Expert Engine (Vercel Serverless), **Ollama** (free local LLMs: `llama3.2`, `qwen3:8b`), optional **OpenAI / Groq / Gemini** APIs |
+| **Backend & Real-Time API** | **Python 3.10–3.13**, **Starlette** (ASGI), **Uvicorn**, **Server-Sent Events (SSE)** live streaming, **Pydantic v2** strict validation |
+| **Database & Local Memory** | **SQLite 3** (`WAL` journal mode, `PRAGMA foreign_keys = ON`, `ON DELETE CASCADE`, escaped `LIKE` queries), Browser `localStorage` (preferences) & `sessionStorage` (isolated cloud API keys) |
+| **Web Intelligence & Math** | **DuckDuckGo** zero-API-key web search, **Requests + BeautifulSoup4** (SSRF-hardened scraper), Pure-Python **Deterministic Financial Modeling Engine** |
+| **Frontend & UI/UX** | Semantic **HTML5**, Modern **CSS3** (Arabic RTL / English LTR, responsive mobile drawer, `:focus-visible`, `prefers-reduced-motion`), **Vanilla JavaScript** (zero build step, XSS-safe `data-*` event delegation, Markdown table renderer) |
+| **Security & Hardening** | Custom `SecurityHeadersMiddleware` (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`), Same-Origin **CSRF** guard, Private/Loopback **SSRF** blocker, Payload size cap (`413`), Concurrency throttling (`429`) |
+| **Deployment & Packaging** | **Vercel Python Serverless Runtime** (`main:app` ASGI, ~15 MB slim bundle), **`uv`** package manager, **Hatchling**, **`pytest`** |
+
+---
+
+## ✅ Quality Assurance & Testing Types
+
+Run the full automated test suite locally:
 
 ```bash
 python -m pytest -v
 ```
 
-| Verification Area | Evidence / Result |
-| :--- | :--- |
-| **Automated Test Suite** | **44 / 44 passed** (Functional, Math, Integration, Security, Reliability, UX/a11y) |
-| **Property-Based Math QA** | **200 / 200** randomized financial models verified against closed-form reference formulas |
-| **Mutation Testing** | **6 / 6 killed (100% Mutation Kill Score)** across math, SSRF, CSRF, QA, and SQLite guards |
-| **Graduated Load & Stress** | **10 → 50 → 100 → 250 → 500** concurrent users with **0 errors**, `591.2 ops/s`, peak RAM **`1.52 MB`** |
-| **Security Controls** | SSRF private-IP block, Same-Origin CSRF, CSP/X-Frame/nosniff headers, DOM XSS elimination, `413`/`429` guards |
+### Testing Types & Verified Results (`51 / 51 Passed`)
+
+| Test Type | What Was Tested | Evidence / Verified Result |
+| :--- | :--- | :--- |
+| **1. Unit & Functional Testing** | CLI flags, `config.yaml` loader, YAML prompt interpolation, DAG acyclicity, tools, and all API routes | **51 / 51 automated tests passed** across 5 test suites (`tests/`) |
+| **2. Golden Reference & Mathematical Accuracy** | 4 hand-derived independent business scenarios (SMB, Low-Churn Enterprise `0.2%`, Zero-Opex, Unprofitable) + reproducibility checks | **100% exact match** (`LTV`, `CAC`, `LTV:CAC`, `Payback`, `CAGR`, `Break-even`) + bit-identical repeatability |
+| **3. Property-Based Testing** | 200 randomized financial models across valid & boundary ranges (`0.001–0.5` churn, `inf`/`nan`/overflow rejection) | **200 / 200 models passed** all monotonicity & finite-output invariants |
+| **4. Mutation Testing** | Injecting real code faults into LTV formula, churn clamp, SSRF guard, CSRF origin guard, QA code-leak guard, and SQLite `LIKE` escaping | **6 / 6 Mutants Killed (`100%` Mutation Kill Score)** |
+| **5. Real-User Live Browser E2E Testing** | Live verification on Vercel across Desktop (`1280×800`) and Mobile (`375×812`): RTL/LTR live toggle, refresh persistence, Settings + `Escape`, invalid API key `401` handling, mobile drawer open/close | **All critical journeys verified live** on `https://intelligent-multi-expert-system-for.vercel.app/` |
+| **6. Database & Data Integrity Testing** | SQLite WAL mode, `PRAGMA foreign_keys = ON` cascade deletes, zero ghost conversations on failed LLM calls, multi-threaded read/write concurrency | **0 orphan rows**, **0 ghost conversations**, **0 handle leaks** under 20-thread load |
+| **7. Security Testing (OWASP Controls)** | DOM XSS elimination, Same-Origin CSRF (`403`), SSRF blocking (`127.0.0.1`, `169.254.169.254`, RFC1918), Path Traversal blocking (`.env`, `../`), HTTP security headers, `413` oversized payload cap, session-isolated cloud keys | **0 unhandled High/Critical vulnerabilities** |
+| **8. Load & Stress Testing** | Graduated concurrency benchmark: **10 → 50 → 100 → 250 → 500** concurrent simulated users (80% read / 20% write) | **0% error rate** across all 5 tiers; at 500 users: `p50=49.7ms`, `p99=299.4ms`, `591.2 ops/s`, peak RAM **`1.52 MB`** |
+| **9. AI Output Quality & Guardrails Testing** | Automated 5-pillar QA verification rejecting raw Python/SQL code leaks, `...` truncation, copied tool errors, and missing sources/timelines | **0–100 Quality Score** per report; verified on both Arabic & English outputs |
+| **10. Reliability & Fault-Tolerance Testing** | Network outages & timeouts in web search/scraper, malformed JSON (`400`), trivial greeting rejection (`400`), missing resources (`404`), concurrency cap (`429`), `/api/health` observability | Graceful degradation with **0 unhandled crashes** |
+| **11. UX, Responsiveness & Accessibility (a11y)** | `<main>` landmark, `role="dialog"`, `aria-modal`, `aria-live="polite"`, `:focus-visible`, `Escape` dismissal, `prefers-reduced-motion`, mobile `375px` drawer & zero horizontal overflow | **9 / 9 UX & a11y checks passed** |
+| **12. Regression Testing** | Full re-execution of all 51 tests + live Vercel retest after fixing **18 real defects (`D-01`–`D-18`)** | **18 / 18 defects fixed & regression-verified** |
 
 ---
 
@@ -178,7 +202,7 @@ python -m pytest -v
 │   ├── quality_assurance.py             # 5-pillar QA guardrails & Executive Summary generator
 │   ├── web_app.py                       # Starlette ASGI server, SSE streaming & security middleware
 │   └── main.py                          # CLI dispatcher & CrewAI command entrypoints
-└── tests/                               # 44 functional, math, property, security & reliability tests
+└── tests/                               # 51 functional, golden, property, security, DB & reliability tests
 ```
 
 ---
